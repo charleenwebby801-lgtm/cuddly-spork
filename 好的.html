@@ -1,0 +1,4266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>栖言社 - 本地离线论坛与聊天社区</title>
+<style>
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-alt: #f8f9fb;
+  --text: #1f2329;
+  --text-sec: #646a73;
+  --border: #dee0e3;
+  --accent: #2b5aed;
+  --accent-hover: #1e46c7;
+  --accent-soft: #eef2ff;
+  --danger: #d93026;
+  --danger-soft: #fdeceb;
+  --success: #188038;
+  --success-soft: #e6f4ea;
+  --warn: #b06000;
+  --warn-soft: #fef7e0;
+  --font-size: 14px;
+  --radius: 10px;
+  --pad: 14px;
+  --gap: 12px;
+  --shadow: 0 2px 10px rgba(0,0,0,0.05);
+  --msg-self: #2b5aed;
+  --msg-self-text: #ffffff;
+  --msg-other: #f0f1f4;
+  --msg-other-text: #1f2329;
+}
+
+[data-theme="dark"] {
+  --bg: #121417;
+  --surface: #1b1e23;
+  --surface-alt: #242830;
+  --text: #e6e8eb;
+  --text-sec: #9aa0a6;
+  --border: #323741;
+  --accent-soft: rgba(43,90,237,0.2);
+  --danger-soft: rgba(217,48,38,0.2);
+  --success-soft: rgba(24,128,56,0.2);
+  --warn-soft: rgba(176,96,0,0.2);
+  --shadow: 0 2px 12px rgba(0,0,0,0.35);
+  --msg-other: #2b303a;
+  --msg-other-text: #e6e8eb;
+}
+
+[data-density="compact"] {
+  --pad: 9px;
+  --gap: 8px;
+}
+
+[data-density="loose"] {
+  --pad: 18px;
+  --gap: 16px;
+}
+
+[data-motion="reduced"] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: var(--font-size);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  overflow: hidden;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 7px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+button:hover {
+  background: var(--surface-alt);
+  border-color: var(--accent);
+}
+
+button.primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+button.primary:hover {
+  background: var(--accent-hover);
+}
+
+button.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+
+button.danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+button.ghost:hover {
+  background: var(--surface-alt);
+}
+
+button.small {
+  padding: 3px 8px;
+  font-size: 0.88em;
+}
+
+button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="text"], input[type="password"], input[type="number"], input[type="url"], input[type="datetime-local"], input[type="month"], select, textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 230px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.2s, transform 0.2s;
+  z-index: 20;
+}
+
+.sidebar.collapsed {
+  width: 64px;
+}
+
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .brand-sub,
+.sidebar.collapsed .brand-name,
+.sidebar.collapsed .user-card-info {
+  display: none;
+}
+
+.brand {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 1.15em;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-sub {
+  font-size: 0.78em;
+  color: var(--text-sec);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  font-weight: 500;
+  position: relative;
+}
+
+.nav-item:hover {
+  background: var(--surface-alt);
+}
+
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 0.8em;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.nav-item.active .nav-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+.badge {
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.72em;
+  padding: 1px 6px;
+  border-radius: 99px;
+  margin-left: auto;
+}
+
+.user-mini {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.user-mini:hover {
+  background: var(--surface-alt);
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.avatar.lg {
+  width: 64px;
+  height: 64px;
+  font-size: 1.5em;
+}
+
+.avatar.sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.82em;
+}
+
+.user-card-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-card-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-card-sub {
+  font-size: 0.78em;
+  color: var(--text-sec);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Main */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topbar {
+  height: 54px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.topbar-left, .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--pad);
+  position: relative;
+}
+
+.view-section {
+  display: none;
+  max-width: 1180px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.view-section.active {
+  display: block;
+}
+
+/* Cards & layout helpers */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  box-shadow: var(--shadow);
+  margin-bottom: var(--gap);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--text-sec);
+  font-size: 0.9em;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.8em;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-sec);
+  cursor: pointer;
+}
+
+.tag:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tag.pin {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: transparent;
+}
+
+.tag.essence {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+
+.tag.ai {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.tag.lock {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+
+.highlight {
+  background: #ffe58f;
+  color: #1f2329;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 10px 0;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-sec);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: var(--gap);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+/* Forum Specific */
+.world-banner {
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+}
+
+.post-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+  transition: border-color 0.15s;
+}
+
+.post-card:hover {
+  border-color: var(--accent);
+}
+
+.post-card.mode-compact {
+  padding: 9px 12px;
+}
+
+.post-card.mode-compact .post-body-wrap,
+.post-card.mode-compact .post-imgs {
+  display: none;
+}
+
+.post-card.mode-noimg .post-imgs {
+  display: none;
+}
+
+.post-title {
+  font-size: 1.12em;
+  font-weight: 700;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.post-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 6px 0;
+}
+
+.quote-box {
+  border-left: 3px solid var(--accent);
+  background: var(--surface-alt);
+  padding: 6px 10px;
+  margin: 6px 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--text-sec);
+  font-size: 0.92em;
+  white-space: pre-wrap;
+}
+
+.img-grid {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.img-grid.count-1 { grid-template-columns: minmax(0, 320px); }
+.img-grid.count-2 { grid-template-columns: repeat(2, minmax(0, 180px)); }
+.img-grid.count-3, .img-grid.count-4 { grid-template-columns: repeat(3, minmax(0, 160px)); }
+
+.media-thumb {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  cursor: pointer;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.media-thumb.rounded { border-radius: 8px; }
+.media-thumb.no-border { border: none; }
+.media-thumb.blurred { filter: blur(6px); }
+.media-thumb.blurred:hover { filter: none; }
+
+.poll-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+}
+
+.poll-opt {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-top: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+}
+
+.poll-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--accent-soft);
+  z-index: 0;
+}
+
+.poll-opt > span {
+  position: relative;
+  z-index: 1;
+}
+
+.comment-section {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.comment-item {
+  border-left: 2px solid var(--border);
+  padding: 6px 0 6px 10px;
+  margin-top: 8px;
+}
+
+.comment-item.nested {
+  margin-left: 24px;
+  border-left-color: var(--accent-soft);
+}
+
+.mention {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Chat Specific */
+.chat-shell {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  height: calc(100vh - 54px - 2 * var(--pad));
+  min-height: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.chat-left {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.conv-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.conv-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  cursor: pointer;
+  align-items: center;
+}
+
+.conv-item:hover { background: var(--surface-alt); }
+.conv-item.active { background: var(--accent-soft); }
+
+.chat-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+}
+
+.msg-row {
+  display: flex;
+  gap: 8px;
+  max-width: 82%;
+  align-items: flex-start;
+}
+
+.msg-row.self {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.msg-row.other {
+  align-self: flex-start;
+}
+
+.msg-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.msg-row.self .msg-bubble-wrap {
+  align-items: flex-end;
+}
+
+.msg-bubble {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--msg-other);
+  color: var(--msg-other-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: pointer;
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.msg-row.self .msg-bubble {
+  background: var(--msg-self);
+  color: var(--msg-self-text);
+}
+
+.msg-bubble.deleted {
+  background: var(--surface-alt);
+  color: var(--text-sec);
+  font-style: italic;
+  border: 1px dashed var(--border);
+}
+
+.msg-meta {
+  font-size: 0.76em;
+  color: var(--text-sec);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.transfer-card, .redpacket-card, .share-card {
+  width: 240px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.transfer-card .tc-top {
+  background: #f59e0b;
+  color: #fff;
+  padding: 12px;
+}
+
+.transfer-card.style-dark .tc-top {
+  background: #334155;
+}
+
+.transfer-card.claimed .tc-top {
+  opacity: 0.7;
+}
+
+.redpacket-card .rp-top {
+  background: #d93026;
+  color: #fff;
+  padding: 14px 12px;
+}
+
+.redpacket-card.cover-gold .rp-top {
+  background: #b06000;
+}
+
+.redpacket-card.cover-ink .rp-top {
+  background: #1f2329;
+}
+
+.redpacket-card.opened .rp-top {
+  opacity: 0.7;
+}
+
+.tc-bot, .rp-bot {
+  padding: 6px 12px;
+  font-size: 0.8em;
+  color: var(--text-sec);
+  background: var(--surface);
+}
+
+.share-card {
+  padding: 10px;
+  border-left: 4px solid var(--accent);
+}
+
+.chat-input-area {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Modal & Context Menu & Toast */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 14px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  overflow: hidden;
+}
+
+.modal.lg { max-width: 820px; }
+
+.modal-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ctx-menu {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  padding: 4px;
+  z-index: 150;
+  display: none;
+  min-width: 140px;
+}
+
+.ctx-menu.open { display: block; }
+
+.ctx-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 7px 10px;
+  border-radius: 5px;
+}
+
+.ctx-menu button:hover {
+  background: var(--surface-alt);
+}
+
+.toast-wrap {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toast {
+  background: #1f2329;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 0.9em;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+/* Image Viewer */
+.img-viewer {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 220;
+  display: none;
+  flex-direction: column;
+  color: #fff;
+}
+
+.img-viewer.open { display: flex; }
+
+.img-viewer-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.img-viewer-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  transition: transform 0.2s;
+}
+
+.img-viewer-bar {
+  padding: 12px 16px;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.back-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  border-radius: 99px;
+  box-shadow: var(--shadow);
+}
+
+.rp-open-anim {
+  animation: popIn 0.35s ease;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.8); opacity: 0.3; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.persona-cover {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface-alt));
+  border: 1px solid var(--border);
+}
+
+.mobile-menu-btn { display: none; }
+
+@media (max-width: 820px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: translateX(-100%);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .mobile-menu-btn { display: inline-flex; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .chat-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 80px);
+  }
+  .chat-left {
+    max-height: 240px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.table th, .table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.table th {
+  background: var(--surface-alt);
+  font-weight: 600;
+}
+.table-wrap { overflow-x: auto; }
+.field-label {
+  display: block;
+  font-size: 0.88em;
+  color: var(--text-sec);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.stat-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.stat-num {
+  font-size: 1.35em;
+  font-weight: 700;
+  color: var(--accent);
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="brand-name" id="brandName">栖言社</span>
+        <span class="brand-sub" id="brandSub">本地离线社区</span>
+      </div>
+      <button class="ghost small" id="btnCollapseSidebar" title="收起/展开侧边栏">收起</button>
+    </div>
+    <nav class="nav-list">
+      <button class="nav-item active" data-view="forum"><span class="nav-icon">坛</span><span class="nav-label">论坛首页</span></button>
+      <button class="nav-item" data-view="chat"><span class="nav-icon">信</span><span class="nav-label">私信群聊</span><span class="badge" id="navUnreadBadge" style="display:none">0</span></button>
+      <button class="nav-item" data-view="wallet"><span class="nav-icon">囊</span><span class="nav-label">模拟钱包</span></button>
+      <button class="nav-item" data-view="profile"><span class="nav-icon">我</span><span class="nav-label">个人主页</span></button>
+      <button class="nav-item" data-view="personas"><span class="nav-icon">设</span><span class="nav-label">他人人设库</span></button>
+      <button class="nav-item" data-view="media"><span class="nav-icon">图</span><span class="nav-label">媒体图库</span></button>
+      <button class="nav-item" data-view="world"><span class="nav-icon">界</span><span class="nav-label">世界观文风</span></button>
+      <button class="nav-item" data-view="settings"><span class="nav-icon">置</span><span class="nav-label">设置与API</span></button>
+    </nav>
+    <div class="user-mini" id="sidebarUserMini">
+      <div class="avatar" id="miniAvatar">我</div>
+      <div class="user-card-info">
+        <div class="user-card-name" id="miniName">默认用户</div>
+        <div class="user-card-sub" id="miniStatus">在线 | Lv.1</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn small" id="btnMobileMenu">菜单</button>
+        <strong id="topbarTitle">论坛首页</strong>
+        <span class="tag" id="apiStatusPill">API未连接</span>
+      </div>
+      <div class="topbar-right">
+        <button class="small" id="btnOpenPostModal">发布新帖</button>
+        <button class="small" id="btnQuickRefresh" title="从localStorage重新读取并刷新">刷新</button>
+        <button class="small" id="btnToggleTheme">深色</button>
+      </div>
+    </header>
+
+    <div class="view-container" id="viewContainer">
+      <!-- 1. FORUM VIEW -->
+      <section class="view-section active" id="view-forum"></section>
+      <!-- 2. CHAT VIEW -->
+      <section class="view-section" id="view-chat"></section>
+      <!-- 3. WALLET VIEW -->
+      <section class="view-section" id="view-wallet"></section>
+      <!-- 4. PROFILE VIEW -->
+      <section class="view-section" id="view-profile"></section>
+      <!-- 5. OTHER PERSONA LIBRARY VIEW -->
+      <section class="view-section" id="view-personas"></section>
+      <!-- 6. MEDIA VIEW -->
+      <section class="view-section" id="view-media"></section>
+      <!-- 7. WORLDVIEW VIEW -->
+      <section class="view-section" id="view-world"></section>
+      <!-- 8. SETTINGS & API VIEW -->
+      <section class="view-section" id="view-settings"></section>
+    </div>
+  </main>
+</div>
+
+<button class="back-top small" id="btnBackTop" style="display:none">回到顶部</button>
+
+<!-- Global Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <span id="modalTitle">提示</span>
+      <button class="ghost small" id="btnCloseModal">关闭</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- Image Fullscreen Viewer -->
+<div class="img-viewer" id="imgViewer">
+  <div class="img-viewer-bar">
+    <div class="row">
+      <span id="ivCounter">1 / 1</span>
+      <span id="ivCaption" class="muted" style="color:#ddd"></span>
+    </div>
+    <div class="row">
+      <button class="small" id="ivPrev">上一张</button>
+      <button class="small" id="ivNext">下一张</button>
+      <button class="small" id="ivRotate">旋转</button>
+      <button class="small primary" id="ivSave">保存下载</button>
+      <button class="small danger" id="ivClose">退出全屏</button>
+    </div>
+  </div>
+  <div class="img-viewer-stage">
+    <img id="ivImg" alt="预览图片" src="">
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "qiyanshe_local_community_v1";
+  const SENSITIVE_WORDS = ["违禁词", "测试敏感词", "广告刷屏", "赌博"];
+  const TEXT_KAOMOJI = [
+    "(^_^)", "(o_o)", "(>_<)", "(T_T)", "(^o^)", "( -_-)",
+    "[点赞]", "[鼓掌]", "[微笑]", "[喝茶]", "[沉思]", "[害羞]",
+    "[加油]", "[晚安]", "[收到]", "[疑惑]", "[路过]", "[比心]"
+  ];
+  const TRANSFER_SHORTCUTS = ["辛苦了", "请喝茶", "活动经费", "感谢分享", "心意"];
+  const RP_SHORTCUTS = ["恭喜发财，大吉大利", "顺遂无虞，皆得所愿", "今日开心", "来沾沾喜气"];
+  const STYLE_TAGS = ["沉稳", "活泼", "戏谑", "文艺", "克制", "轻佻", "正式"];
+
+  let state = null;
+  let currentView = "forum";
+  let currentConvId = null;
+  let forumFilter = {
+    sort: "latest", // latest | hot | comments
+    tab: "all", // all | drafts | favorites | trash | tags | history | reports | following
+    tag: "",
+    authorId: "",
+    keyword: "",
+    onlyEssence: false,
+    onlyPinned: false,
+    onlyImage: false,
+    onlyLiked: false,
+    onlyCommented: false,
+    timeRange: "all", // all | today | yesterday | week
+    favGroup: "all",
+    cardMode: "large" // large | compact | noimg
+  };
+  let chatState = {
+    search: "",
+    multiSelect: false,
+    selectedMsgIds: [],
+    editingMsgId: null,
+    replyToMsgId: null,
+    showEmoji: false
+  };
+  let walletFilter = {
+    month: "",
+    type: "all",
+    keyword: ""
+  };
+  let profileTab = "posts";
+  let ivState = { list: [], index: 0, rotate: 0 };
+  let typingTimer = null;
+
+  function uid(prefix) {
+    return (prefix || "id") + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function nowTs() { return Date.now(); }
+
+  function fmtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function fmtMonth(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+  }
+
+  function esc(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function highlightText(text, kw) {
+    const safe = esc(text);
+    if (!kw || !kw.trim()) return safe;
+    const escapedKw = kw.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp(escapedKw, "gi"), m => `<span class="highlight">${m}</span>`);
+  }
+
+  function toast(msg) {
+    const wrap = document.getElementById("toastWrap");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2600);
+  }
+
+  // Real browser capabilities
+  function playBeep() {
+    if (!state || !state.ui.soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.19);
+    } catch (e) {
+      // Ignore audio failures gracefully
+    }
+  }
+
+  function triggerVibrate(pattern) {
+    if (!state || !state.ui.vibrateEnabled) return;
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern || [80]);
+    } else {
+      toast("当前浏览器不支持震动反馈 API");
+    }
+  }
+
+  function sendDesktopNotification(title, body) {
+    if (!state || !state.ui.notifyEnabled) return;
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "granted") {
+      try {
+        new Notification(title, { body: body || "" });
+      } catch (e) {}
+    }
+  }
+
+  function compressImageFile(file, maxW, quality, cb) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => toast("图片解析失败");
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function downloadTextFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  // Default Data Layer
+  function buildDefaultState() {
+    const now = nowTs();
+    const myId = "acc_default";
+    const f1Id = "user_lin";
+    const f2Id = "user_shen";
+    return {
+      currentAccountId: myId,
+      accounts: [
+        {
+          id: myId,
+          nickname: "林间风",
+          remark: "社区主理人",
+          gender: "保密",
+          signature: "记录日常，留存灵感。",
+          avatar: "",
+          bgImage: "",
+          publicProfile: true,
+          onlineStatus: "在线",
+          streakDays: 3,
+          lastLoginDate: new Date().toISOString().slice(0,10),
+          createdAt: now - 86400000 * 15,
+          avatarHistory: [],
+          nicknameHistory: ["林间风"],
+          activePersonaId: "ps_self_1",
+          personas: [
+            {
+              id: "ps_self_1",
+              name: "温和记录者",
+              personality: "沉稳、细致、友善",
+              appearance: "穿着素净衬衫，常背着帆布包。",
+              background: "长期居住在老城区书店旁的独立撰稿人。",
+              tone: "语气温和克制，条理清晰。",
+              habits: "喜欢在清晨记录所见所闻。",
+              summary: "适合日常交流与长文讨论。"
+            }
+          ]
+        }
+      ],
+      otherCharacterLibrary: [
+        {
+          id: "oc_1",
+          name: "沈知微",
+          gender: "女",
+          remarkTag: "旧书店主",
+          personalityTags: "冷静、博学、略带戏谑",
+          appearance: "齐肩黑发，戴着细框眼镜，常穿深灰毛衣。",
+          background: "在栖言社街角经营一家只收旧书的小店。",
+          tone: "言简意赅，偶尔反问。",
+          habits: "边泡茶边看帖，喜欢给书做批注。",
+          summary: "理性派讨论搭子，擅长文学与设定分析。",
+          avatar: "",
+          cover: ""
+        },
+        {
+          id: "oc_2",
+          name: "周野",
+          gender: "男",
+          remarkTag: "夜游摄影师",
+          personalityTags: "活泼、直爽、观察敏锐",
+          appearance: "短发，眉眼利落，肩头总挂着胶片机。",
+          background: "常在雨夜拍摄城市霓虹与空荡街巷。",
+          tone: "口语化，节奏轻快。",
+          habits: "发帖总爱带一句拍摄参数。",
+          summary: "适合日常闲聊、随拍与脑洞话题。",
+          avatar: "",
+          cover: ""
+        }
+      ],
+      friends: [
+        {
+          id: f1Id,
+          nickname: "沈知微",
+          remark: "沈老板",
+          group: "常联系",
+          pinned: true,
+          blocked: false,
+          gender: "女",
+          signature: "书店打烊时间不固定。",
+          otherCharacterId: "oc_1"
+        },
+        {
+          id: f2Id,
+          nickname: "周野",
+          remark: "夜拍周野",
+          group: "摄影组",
+          pinned: false,
+          blocked: false,
+          gender: "男",
+          signature: "晴天睡觉，雨天出门。",
+          otherCharacterId: "oc_2"
+        }
+      ],
+      friendRequests: [
+        {
+          id: "freq_1",
+          nickname: "许清浅",
+          note: "你好，看到你的社区设定帖想加个好友。",
+          createdAt: now - 3600000 * 5
+        }
+      ],
+      followingIds: [f1Id],
+      posts: [
+        {
+          id: "post_1",
+          authorId: myId,
+          authorName: "林间风",
+          anonymous: false,
+          title: "欢迎来到栖言社：本地离线论坛使用指南",
+          body: "这里是完全运行在浏览器本地的论坛与私信社区。\n所有帖子、评论、聊天记录、模拟钱包、他人人设库均保存在 localStorage 中。\n\n你可以在右上角点击“发布新帖”，或在左侧“设置与API”中配置 OpenAI 兼容接口体验 AI 生成帖子与对话。",
+          quote: "文字落于本地，灵感自由生长。",
+          category: "公告",
+          tags: ["指南", "公告", "离线"],
+          images: [],
+          pinned: true,
+          pinExpireAt: now + 86400000 * 7,
+          essence: true,
+          locked: false,
+          visibility: "public", // public | private
+          aiGenerated: false,
+          likes: [f1Id],
+          dislikes: [],
+          createdAt: now - 86400000 * 2,
+          updatedAt: now - 86400000 * 2,
+          poll: {
+            question: "你平时更常用社区的哪个功能？",
+            multiple: false,
+            deadline: now + 86400000 * 5,
+            options: [
+              { id: "opt_1", text: "发帖与评论交流", votes: [myId, f1Id] },
+              { id: "opt_2", text: "私信与群聊扮演", votes: [f2Id] },
+              { id: "opt_3", text: "管理世界观与人设库", votes: [] }
+            ]
+          }
+        },
+        {
+          id: "post_2",
+          authorId: f1Id,
+          authorName: "沈知微",
+          anonymous: false,
+          title: "雨夜旧书店的一杯热茶",
+          body: "今晚雨下得很密，没人推门。把上个月收来的旧杂志重新按年份理了一遍，发现夹着一张十年前的电影票根。\n\n你们在旧物里捡到过什么有意思的东西吗？",
+          quote: "",
+          category: "日常",
+          tags: ["日常", "随笔", "旧物"],
+          images: [],
+          pinned: false,
+          pinExpireAt: 0,
+          essence: false,
+          locked: false,
+          visibility: "public",
+          aiGenerated: false,
+          likes: [myId],
+          dislikes: [],
+          createdAt: now - 3600000 * 6,
+          updatedAt: now - 3600000 * 6,
+          poll: null
+        }
+      ],
+      deletedPosts: [],
+      drafts: [],
+      comments: [
+        {
+          id: "cmt_1",
+          postId: "post_1",
+          authorId: f1Id,
+          authorName: "沈知微",
+          body: "界面很清爽，离线保存让人安心。@林间风 记得有空更新一下书单标签。",
+          quote: "文字落于本地，灵感自由生长。",
+          parentId: null,
+          replyToName: "",
+          likes: [myId],
+          dislikes: [],
+          deleted: false,
+          editedAt: 0,
+          editHistory: [],
+          createdAt: now - 86400000
+        }
+      ],
+      commentDrafts: {},
+      favorites: [],
+      favoriteGroups: ["默认收藏", "灵感资料"],
+      dislikedTags: [],
+      hiddenPostIds: [],
+      browseHistory: [],
+      searchHistory: ["指南", "旧书"],
+      reports: [],
+      conversations: [
+        {
+          id: "conv_lin",
+          type: "dm",
+          title: "沈知微",
+          targetId: f1Id,
+          members: [myId, f1Id],
+          pinned: true,
+          muted: false,
+          unread: 1,
+          modelOverride: "",
+          otherCharacterId: "oc_1",
+          updatedAt: now - 1800000
+        },
+        {
+          id: "conv_group_1",
+          type: "group",
+          title: "栖言社茶话会",
+          targetId: "",
+          members: [myId, f1Id, f2Id],
+          pinned: false,
+          muted: false,
+          unread: 0,
+          modelOverride: "",
+          otherCharacterId: "",
+          updatedAt: now - 7200000
+        }
+      ],
+      messages: [
+        {
+          id: "msg_1",
+          convId: "conv_lin",
+          senderId: f1Id,
+          senderName: "沈知微",
+          type: "text",
+          content: "欢迎回来，今天有空聊聊新设定吗？",
+          images: [],
+          replyToId: null,
+          edited: false,
+          editedAt: 0,
+          editHistory: [],
+          deleted: false,
+          recalled: false,
+          read: false,
+          createdAt: now - 1800000
+        },
+        {
+          id: "msg_2",
+          convId: "conv_group_1",
+          senderId: f2Id,
+          senderName: "周野",
+          type: "text",
+          content: "大家好，昨晚拍了组雨夜街景，待会整理出来。",
+          images: [],
+          replyToId: null,
+          edited: false,
+          editedAt: 0,
+          editHistory: [],
+          deleted: false,
+          recalled: false,
+          read: true,
+          createdAt: now - 7200000
+        }
+      ],
+      messageTrash: [],
+      wallet: {
+        balance: 500.00,
+        hideAmount: false,
+        redpacketAnim: true,
+        transferStyle: "default",
+        records: [
+          {
+            id: "wrec_1",
+            type: "recharge",
+            amount: 500.00,
+            note: "系统初始模拟金",
+            target: "本地钱包",
+            createdAt: now - 86400000 * 10
+          }
+        ]
+      },
+      worldviews: [
+        {
+          id: "wv_1",
+          name: "栖言社日常",
+          forumName: "栖言社",
+          forumDesc: "安静、自由、重文字的离线社区。",
+          boardName: "综合讨论区",
+          rules: "理性交流，尊重原创，保持文字整洁。",
+          tags: ["日常", "公告", "随笔", "旧物", "设定", "指南"],
+          background: "这是一座位于海边老城区的线上线下交汇社区，居民们在雨夜书店、巷口茶馆与本地论坛间分享见闻。",
+          styleTag: "沉稳",
+          styleDesc: "用词自然克制，少用感叹号，注重画面细节与生活质感。"
+        }
+      ],
+      activeWorldviewId: "wv_1",
+      api: {
+        url: "https://api.openai.com/v1/chat/completions",
+        key: "",
+        model: "gpt-4o-mini",
+        status: "未连接", // 未连接 | 测试中 | 已连接 | 连接失败
+        logs: []
+      },
+      media: {
+        history: [],
+        favorites: [],
+        rounded: true,
+        bordered: true,
+        blurPreview: false
+      },
+      customKaomoji: [],
+      ui: {
+        theme: "light", // light | dark | system
+        accent: "#2b5aed",
+        fontSize: 14,
+        density: "normal", // compact | normal | loose
+        reducedMotion: false,
+        sidebarCollapsed: false,
+        vibrateEnabled: false,
+        soundEnabled: true,
+        notifyEnabled: false
+      }
+    };
+  }
+
+  // Load & Save Functions (Explicitly required)
+  function loadStateFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.accounts) {
+          if (!Array.isArray(parsed.otherCharacterLibrary)) parsed.otherCharacterLibrary = [];
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error("读取本地存储失败", e);
+    }
+    const def = buildDefaultState();
+    saveStateToStorage(def);
+    return def;
+  }
+
+  function saveStateToStorage(nextState) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState || state));
+    } catch (e) {
+      toast("本地存储空间不足，保存失败");
+    }
+  }
+
+  function persist() {
+    saveStateToStorage(state);
+    updateUnreadBadge();
+  }
+
+  function getCurrentAccount() {
+    return state.accounts.find(a => a.id === state.currentAccountId) || state.accounts[0];
+  }
+
+  function getActiveWorldview() {
+    return state.worldviews.find(w => w.id === state.activeWorldviewId) || state.worldviews[0];
+  }
+
+  function getActiveSelfPersona() {
+    const acc = getCurrentAccount();
+    return (acc.personas || []).find(p => p.id === acc.activePersonaId) || (acc.personas || [])[0] || null;
+  }
+
+  function getDisplayNameById(id) {
+    const acc = state.accounts.find(a => a.id === id);
+    if (acc) return acc.nickname;
+    const fr = state.friends.find(f => f.id === id);
+    if (fr) return fr.remark || fr.nickname;
+    return "社区成员";
+  }
+
+  function getAvatarById(id) {
+    const acc = state.accounts.find(a => a.id === id);
+    if (acc) return acc.avatar || "";
+    const fr = state.friends.find(f => f.id === id);
+    if (fr && fr.otherCharacterId) {
+      const oc = state.otherCharacterLibrary.find(o => o.id === fr.otherCharacterId);
+      if (oc) return oc.avatar || "";
+    }
+    return "";
+  }
+
+  function renderAvatarHtml(name, src, cls) {
+    if (src) return `<img class="avatar ${cls || ""}" src="${esc(src)}" alt="${esc(name)}">`;
+    const ch = (name || "友").slice(0, 1);
+    return `<div class="avatar ${cls || ""}">${esc(ch)}</div>`;
+  }
+
+  function applyTheme() {
+    const ui = state.ui;
+    let theme = ui.theme;
+    if (theme === "system") {
+      theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.setProperty("--accent", ui.accent || "#2b5aed");
+    document.documentElement.style.setProperty("--font-size", (ui.fontSize || 14) + "px");
+    document.documentElement.setAttribute("data-density", ui.density || "normal");
+    document.documentElement.setAttribute("data-motion", ui.reducedMotion ? "reduced" : "normal");
+    document.getElementById("sidebar").classList.toggle("collapsed", !!ui.sidebarCollapsed);
+    document.getElementById("btnToggleTheme").textContent = theme === "dark" ? "浅色" : "深色";
+  }
+
+  function updateChrome() {
+    const wv = getActiveWorldview();
+    const acc = getCurrentAccount();
+    document.getElementById("brandName").textContent = wv.forumName || "栖言社";
+    document.getElementById("brandSub").textContent = wv.boardName || "本地离线社区";
+    document.title = (wv.forumName || "栖言社") + " - 本地离线论坛与聊天社区";
+    document.getElementById("miniName").textContent = acc.remark ? `${acc.nickname} (${acc.remark})` : acc.nickname;
+    const myPosts = state.posts.filter(p => p.authorId === acc.id).length;
+    const lv = Math.min(9, 1 + Math.floor(myPosts / 3));
+    document.getElementById("miniStatus").textContent = `${acc.onlineStatus || "在线"} | Lv.${lv}`;
+    const av = document.getElementById("miniAvatar");
+    if (acc.avatar) {
+      av.outerHTML = `<img class="avatar" id="miniAvatar" src="${esc(acc.avatar)}" alt="${esc(acc.nickname)}">`;
+    } else {
+      av.outerHTML = `<div class="avatar" id="miniAvatar">${esc((acc.nickname || "我").slice(0,1))}</div>`;
+    }
+    const pill = document.getElementById("apiStatusPill");
+    pill.textContent = "API" + (state.api.status || "未连接");
+    pill.className = "tag " + (state.api.status === "已连接" ? "essence" : state.api.status === "连接失败" ? "lock" : "");
+    updateUnreadBadge();
+  }
+
+  function updateUnreadBadge() {
+    const total = state.conversations.reduce((s, c) => s + (c.muted ? 0 : (c.unread || 0)), 0);
+    const badge = document.getElementById("navUnreadBadge");
+    if (total > 0) {
+      badge.style.display = "inline-block";
+      badge.textContent = total > 99 ? "99+" : total;
+    } else {
+      badge.style.display = "none";
+    }
+  }
+
+  // Modal helpers
+  function openModal(title, bodyHtml, footerButtons, large) {
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalBody").innerHTML = bodyHtml;
+    const box = document.getElementById("modalBox");
+    box.classList.toggle("lg", !!large);
+    const foot = document.getElementById("modalFooter");
+    foot.innerHTML = "";
+    (footerButtons || [{ text: "关闭", onClick: closeModal }]).forEach(btn => {
+      const b = document.createElement("button");
+      b.textContent = btn.text;
+      b.className = btn.cls || "";
+      b.onclick = () => btn.onClick && btn.onClick();
+      foot.appendChild(b);
+    });
+    document.getElementById("modalBackdrop").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("modalBackdrop").classList.remove("open");
+  }
+
+  function confirmDialog(title, msg, onConfirm) {
+    openModal(title, `<p>${esc(msg)}</p>`, [
+      { text: "取消", onClick: closeModal },
+      { text: "确认", cls: "danger", onClick: () => { closeModal(); onConfirm(); } }
+    ]);
+  }
+
+  function showCtxMenu(x, y, items) {
+    const menu = document.getElementById("ctxMenu");
+    menu.innerHTML = "";
+    items.forEach(it => {
+      const b = document.createElement("button");
+      b.textContent = it.text;
+      if (it.danger) b.style.color = "var(--danger)";
+      b.onclick = () => { hideCtxMenu(); it.onClick(); };
+      menu.appendChild(b);
+    });
+    menu.style.left = Math.min(x, window.innerWidth - 160) + "px";
+    menu.style.top = Math.min(y, window.innerHeight - items.length * 36 - 10) + "px";
+    menu.classList.add("open");
+  }
+
+  function hideCtxMenu() {
+    document.getElementById("ctxMenu").classList.remove("open");
+  }
+
+  // Image Fullscreen Viewer with REAL download
+  function openImageViewer(list, index) {
+    if (!list || !list.length) return;
+    ivState = { list, index: index || 0, rotate: 0 };
+    renderImageViewer();
+    document.getElementById("imgViewer").classList.add("open");
+  }
+
+  function renderImageViewer() {
+    const cur = ivState.list[ivState.index];
+    const src = typeof cur === "string" ? cur : cur.src;
+    const cap = typeof cur === "string" ? "" : (cur.caption || "");
+    document.getElementById("ivImg").src = src;
+    document.getElementById("ivImg").style.transform = `rotate(${ivState.rotate}deg)`;
+    document.getElementById("ivCounter").textContent = `${ivState.index + 1} / ${ivState.list.length}`;
+    document.getElementById("ivCaption").textContent = cap;
+  }
+
+  function downloadCurrentImage() {
+    const cur = ivState.list[ivState.index];
+    if (!cur) return;
+    const src = typeof cur === "string" ? cur : cur.src;
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = `qiyanshe_img_${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast("已触发图片下载");
+  }
+
+  // OpenAI Compatible API Caller
+  async function callOpenAICompatible(systemPrompt, userPrompt, modelOverride) {
+    if (!state.api.url || !state.api.key) {
+      toast("未配置 API 接口或密钥，请先前往设置页面配置");
+      return { ok: false, error: "未配置 API 接口或密钥" };
+    }
+    const model = modelOverride || state.api.model || "gpt-4o-mini";
+    const start = Date.now();
+    try {
+      const resp = await fetch(state.api.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + state.api.key
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          temperature: 0.8
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error((data && data.error && data.error.message) || ("HTTP " + resp.status));
+      }
+      const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      state.api.status = "已连接";
+      state.api.logs.unshift({ id: uid("log"), time: nowTs(), model, ok: true, ms: Date.now() - start, summary: "请求成功" });
+      state.api.logs = state.api.logs.slice(0, 50);
+      persist();
+      updateChrome();
+      return { ok: true, text };
+    } catch (e) {
+      state.api.status = "连接失败";
+      state.api.logs.unshift({ id: uid("log"), time: nowTs(), model, ok: false, ms: Date.now() - start, summary: e.message });
+      state.api.logs = state.api.logs.slice(0, 50);
+      persist();
+      updateChrome();
+      return { ok: false, error: e.message };
+    }
+  }
+
+  function buildPersonaSystemPrompt(personaObj, isOther) {
+    const wv = getActiveWorldview();
+    let parts = [
+      `你正在参与一个名为「${wv.forumName}」的社区。`,
+      `世界观背景：${wv.background}`,
+      `文风要求：${wv.styleTag}。${wv.styleDesc}`
+    ];
+    if (personaObj) {
+      parts.push(`请你扮演以下角色：`);
+      parts.push(`角色名称：${personaObj.name}`);
+      if (isOther && personaObj.gender) parts.push(`性别：${personaObj.gender}`);
+      parts.push(`性格标签：${personaObj.personalityTags || personaObj.personality || ""}`);
+      parts.push(`外貌描述：${personaObj.appearance || ""}`);
+      parts.push(`背景故事：${personaObj.background || ""}`);
+      parts.push(`说话口吻：${personaObj.tone || ""}`);
+      parts.push(`行为习惯：${personaObj.habits || ""}`);
+      parts.push(`人设简介：${personaObj.summary || ""}`);
+    }
+    parts.push("请使用纯中文回复，不要使用任何 emoji 表情符号。");
+    return parts.join("\n");
+  }
+
+  // View Switching
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll(".nav-item").forEach(el => {
+      el.classList.toggle("active", el.dataset.view === view);
+    });
+    document.querySelectorAll(".view-section").forEach(el => {
+      el.classList.toggle("active", el.id === "view-" + view);
+    });
+    const titles = {
+      forum: "论坛首页", chat: "私信群聊", wallet: "模拟钱包",
+      profile: "个人主页", personas: "他人人设库", media: "媒体图库",
+      world: "世界观与文风", settings: "设置与API"
+    };
+    document.getElementById("topbarTitle").textContent = titles[view] || view;
+    document.getElementById("sidebar").classList.remove("mobile-open");
+    renderCurrentView();
+  }
+
+  function renderCurrentView() {
+    updateChrome();
+    if (currentView === "forum") renderForum();
+    else if (currentView === "chat") renderChat();
+    else if (currentView === "wallet") renderWallet();
+    else if (currentView === "profile") renderProfile();
+    else if (currentView === "personas") renderPersonas();
+    else if (currentView === "media") renderMedia();
+    else if (currentView === "world") renderWorldview();
+    else if (currentView === "settings") renderSettings();
+  }
+
+  // ==================== FORUM VIEW ====================
+  function renderForum() {
+    const el = document.getElementById("view-forum");
+    const wv = getActiveWorldview();
+    const acc = getCurrentAccount();
+
+    let html = `
+      <div class="world-banner">
+        <div class="row-between">
+          <div>
+            <strong style="font-size:1.1em">${esc(wv.forumName)} - ${esc(wv.boardName)}</strong>
+            <span class="tag ai">文风：${esc(wv.styleTag)}</span>
+          </div>
+          <span class="muted">${esc(wv.forumDesc)}</span>
+        </div>
+        <div class="muted" style="margin-top:4px">${esc(wv.background)}</div>
+        <div class="muted" style="margin-top:2px">规则公告：${esc(wv.rules)}</div>
+      </div>
+
+      <div class="tabs">
+        <button class="small ${forumFilter.tab==="all"?"active":""}" data-ftab="all">全部帖子</button>
+        <button class="small ${forumFilter.tab==="drafts"?"active":""}" data-ftab="drafts">草稿箱 (${state.drafts.length})</button>
+        <button class="small ${forumFilter.tab==="favorites"?"active":""}" data-ftab="favorites">我的收藏 (${state.favorites.length})</button>
+        <button class="small ${forumFilter.tab==="following"?"active":""}" data-ftab="following">我的关注 (${state.followingIds.length})</button>
+        <button class="small ${forumFilter.tab==="tags"?"active":""}" data-ftab="tags">热门标签</button>
+        <button class="small ${forumFilter.tab==="history"?"active":""}" data-ftab="history">浏览历史 (${state.browseHistory.length})</button>
+        <button class="small ${forumFilter.tab==="trash"?"active":""}" data-ftab="trash">回收站 (${state.deletedPosts.length})</button>
+        <button class="small ${forumFilter.tab==="reports"?"active":""}" data-ftab="reports">举报记录 (${state.reports.length})</button>
+      </div>
+    `;
+
+    if (forumFilter.tab === "all") {
+      html += `
+        <div class="card">
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="forumSearchInput" placeholder="搜索帖子标题、正文、作者、标签..." value="${esc(forumFilter.keyword)}" style="flex:1;min-width:180px">
+            <button class="primary small" id="btnForumSearch">搜索</button>
+            <button class="small" id="btnClearForumSearch">清空</button>
+            <select id="forumSort" style="width:auto">
+              <option value="latest" ${forumFilter.sort==="latest"?"selected":""}>最新排序</option>
+              <option value="hot" ${forumFilter.sort==="hot"?"selected":""}>热门排序</option>
+              <option value="comments" ${forumFilter.sort==="comments"?"selected":""}>评论数排序</option>
+            </select>
+            <select id="forumTime" style="width:auto">
+              <option value="all" ${forumFilter.timeRange==="all"?"selected":""}>全部时间</option>
+              <option value="today" ${forumFilter.timeRange==="today"?"selected":""}>今天</option>
+              <option value="yesterday" ${forumFilter.timeRange==="yesterday"?"selected":""}>昨天</option>
+              <option value="week" ${forumFilter.timeRange==="week"?"selected":""}>本周</option>
+            </select>
+            <select id="forumCardMode" style="width:auto">
+              <option value="large" ${forumFilter.cardMode==="large"?"selected":""}>大图模式</option>
+              <option value="compact" ${forumFilter.cardMode==="compact"?"selected":""}>紧凑模式</option>
+              <option value="noimg" ${forumFilter.cardMode==="noimg"?"selected":""}>无图模式</option>
+            </select>
+          </div>
+          <div class="row">
+            <button class="small ${forumFilter.onlyEssence?"active":""}" id="fEssence">只看精华</button>
+            <button class="small ${forumFilter.onlyPinned?"active":""}" id="fPinned">只看置顶</button>
+            <button class="small ${forumFilter.onlyImage?"active":""}" id="fImage">只看有图</button>
+            <button class="small ${forumFilter.onlyLiked?"active":""}" id="fLiked">只看我赞过</button>
+            <button class="small ${forumFilter.onlyCommented?"active":""}" id="fCommented">只看我评论过</button>
+            ${forumFilter.tag ? `<span class="tag ai" id="btnClearTag">标签：${esc(forumFilter.tag)} [取消]</span>` : ""}
+            ${forumFilter.authorId ? `<span class="tag ai" id="btnClearAuthor">作者：${esc(getDisplayNameById(forumFilter.authorId))} [取消]</span>` : ""}
+          </div>
+          ${state.searchHistory.length ? `
+          <div class="row" style="margin-top:8px">
+            <span class="muted">搜索历史：</span>
+            ${state.searchHistory.slice(0,8).map(k => `<span class="tag" data-sh="${esc(k)}">${esc(k)}</span>`).join("")}
+            <button class="ghost small" id="btnClearSearchHist">清空历史</button>
+          </div>` : ""}
+        </div>
+      `;
+
+      const now = nowTs();
+      const startToday = new Date(); startToday.setHours(0,0,0,0);
+      const tToday = startToday.getTime();
+      const tYesterday = tToday - 86400000;
+      const tWeek = tToday - 86400000 * 7;
+
+      let list = state.posts.filter(p => {
+        if (state.hiddenPostIds.includes(p.id)) return false;
+        if (p.visibility === "private" && p.authorId !== acc.id) return false;
+        if (forumFilter.onlyEssence && !p.essence) return false;
+        const isPinnedActive = p.pinned && (!p.pinExpireAt || p.pinExpireAt > now);
+        if (forumFilter.onlyPinned && !isPinnedActive) return false;
+        if (forumFilter.onlyImage && (!p.images || !p.images.length)) return false;
+        if (forumFilter.onlyLiked && !(p.likes || []).includes(acc.id)) return false;
+        if (forumFilter.onlyCommented && !state.comments.some(c => c.postId === p.id && c.authorId === acc.id && !c.deleted)) return false;
+        if (forumFilter.tag && !(p.tags || []).includes(forumFilter.tag)) return false;
+        if (forumFilter.authorId && p.authorId !== forumFilter.authorId) return false;
+        if (forumFilter.timeRange === "today" && p.createdAt < tToday) return false;
+        if (forumFilter.timeRange === "yesterday" && (p.createdAt < tYesterday || p.createdAt >= tToday)) return false;
+        if (forumFilter.timeRange === "week" && p.createdAt < tWeek) return false;
+        if (forumFilter.keyword.trim()) {
+          const kw = forumFilter.keyword.trim().toLowerCase();
+          const hay = [p.title, p.body, p.authorName, (p.tags||[]).join(" ")].join(" ").toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const aPin = a.pinned && (!a.pinExpireAt || a.pinExpireAt > now) ? 1 : 0;
+        const bPin = b.pinned && (!b.pinExpireAt || b.pinExpireAt > now) ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
+        if (forumFilter.sort === "hot") {
+          const ha = (a.likes||[]).length * 2 + state.comments.filter(c=>c.postId===a.id&&!c.deleted).length;
+          const hb = (b.likes||[]).length * 2 + state.comments.filter(c=>c.postId===b.id&&!c.deleted).length;
+          return hb - ha;
+        }
+        if (forumFilter.sort === "comments") {
+          const ca = state.comments.filter(c=>c.postId===a.id&&!c.deleted).length;
+          const cb = state.comments.filter(c=>c.postId===b.id&&!c.deleted).length;
+          return cb - ca;
+        }
+        return b.createdAt - a.createdAt;
+      });
+
+      if (!list.length) {
+        html += `<div class="empty-state">没有找到符合条件的帖子。</div>`;
+      } else {
+        html += list.map(p => renderPostCardHtml(p, acc)).join("");
+      }
+    } else if (forumFilter.tab === "drafts") {
+      if (!state.drafts.length) {
+        html += `<div class="empty-state">草稿箱为空。</div>`;
+      } else {
+        html += state.drafts.map(d => `
+          <div class="card">
+            <div class="row-between">
+              <strong>${esc(d.title || "无标题草稿")}</strong>
+              <span class="muted">${fmtTime(d.updatedAt)}</span>
+            </div>
+            <p class="muted" style="margin:6px 0">${esc((d.body || "").slice(0, 120))}</p>
+            <div class="row">
+              <button class="primary small" data-edit-draft="${d.id}">继续编辑</button>
+              <button class="danger small" data-del-draft="${d.id}">删除草稿</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    } else if (forumFilter.tab === "favorites") {
+      html += `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px">
+            <div class="row">
+              <button class="small ${forumFilter.favGroup==="all"?"active":""}" data-fgrp="all">全部分组</button>
+              ${state.favoriteGroups.map(g => `<button class="small ${forumFilter.favGroup===g?"active":""}" data-fgrp="${esc(g)}">${esc(g)}</button>`).join("")}
+            </div>
+            <div class="row">
+              <button class="small" id="btnNewFavGroup">新建分组</button>
+              <button class="small" id="btnRenameFavGroup">重命名当前</button>
+              <button class="danger small" id="btnDelFavGroup">删除当前</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const favs = state.favorites.filter(f => forumFilter.favGroup === "all" || f.group === forumFilter.favGroup);
+      if (!favs.length) html += `<div class="empty-state">该分组暂无收藏帖子。</div>`;
+      else {
+        html += favs.map(f => {
+          const p = state.posts.find(x => x.id === f.postId);
+          if (!p) return "";
+          return `<div class="card">
+            <div class="row-between">
+              <strong>${esc(p.title)}</strong>
+              <span class="tag">${esc(f.group)}</span>
+            </div>
+            <div class="muted" style="margin:4px 0">${esc(p.body.slice(0,100))}</div>
+            <div class="row">
+              <button class="small" data-goto-post="${p.id}">查看原帖</button>
+              <button class="danger small" data-unfav="${p.id}">取消收藏</button>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    } else if (forumFilter.tab === "following") {
+      if (!state.followingIds.length) html += `<div class="empty-state">你还没有关注任何作者。</div>`;
+      else {
+        html += state.followingIds.map(fid => `
+          <div class="card row-between">
+            <div class="row">
+              ${renderAvatarHtml(getDisplayNameById(fid), getAvatarById(fid), "sm")}
+              <strong>${esc(getDisplayNameById(fid))}</strong>
+            </div>
+            <div class="row">
+              <button class="small" data-filter-author="${fid}">看TA的帖子</button>
+              <button class="danger small" data-toggle-follow="${fid}">取消关注</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    } else if (forumFilter.tab === "tags") {
+      const map = {};
+      state.posts.forEach(p => (p.tags||[]).forEach(t => { map[t] = (map[t]||0) + 1; }));
+      const entries = Object.entries(map).sort((a,b) => b[1] - a[1]);
+      html += `<div class="card"><div class="row">${entries.length ? entries.map(([t,c]) => `<button class="small" data-pick-tag="${esc(t)}">${esc(t)} (${c})</button>`).join("") : "暂无标签"}</div></div>`;
+    } else if (forumFilter.tab === "history") {
+      html += `<div class="card row-between"><strong>浏览历史</strong><button class="danger small" id="btnClearBrowseHist">清空历史</button></div>`;
+      if (!state.browseHistory.length) html += `<div class="empty-state">暂无浏览记录。</div>`;
+      else {
+        html += state.browseHistory.map(h => {
+          const p = state.posts.find(x => x.id === h.postId);
+          return `<div class="card row-between">
+            <div><strong>${esc(p ? p.title : h.title)}</strong> <span class="muted">${fmtTime(h.time)}</span></div>
+            <div class="row">
+              ${p ? `<button class="small" data-goto-post="${p.id}">查看</button>` : ""}
+              <button class="danger small" data-del-hist="${h.postId}">删除</button>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    } else if (forumFilter.tab === "trash") {
+      if (!state.deletedPosts.length) html += `<div class="empty-state">回收站为空。</div>`;
+      else {
+        html += state.deletedPosts.map(p => `
+          <div class="card row-between">
+            <div><strong>${esc(p.title)}</strong> <span class="muted">${fmtTime(p.deletedAt)}</span></div>
+            <div class="row">
+              <button class="primary small" data-restore-post="${p.id}">恢复</button>
+              <button class="danger small" data-purge-post="${p.id}">彻底删除</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    } else if (forumFilter.tab === "reports") {
+      if (!state.reports.length) html += `<div class="empty-state">暂无举报记录。</div>`;
+      else {
+        html += state.reports.map(r => `
+          <div class="card">
+            <div class="row-between"><strong>${esc(r.targetType==="post"?"帖子举报":"评论举报")}</strong><span class="muted">${fmtTime(r.time)}</span></div>
+            <div>理由：${esc(r.reason)}</div>
+            <div class="muted">备注：${esc(r.note || "无")}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    el.innerHTML = html;
+    bindForumEvents();
+  }
+
+  function renderPostCardHtml(p, acc) {
+    const now = nowTs();
+    const isPinned = p.pinned && (!p.pinExpireAt || p.pinExpireAt > now);
+    const liked = (p.likes || []).includes(acc.id);
+    const disliked = (p.dislikes || []).includes(acc.id);
+    const favObj = state.favorites.find(f => f.postId === p.id);
+    const isFollowing = state.followingIds.includes(p.authorId);
+    const isMine = p.authorId === acc.id;
+    const cmts = state.comments.filter(c => c.postId === p.id);
+    const activeCmts = cmts.filter(c => !c.deleted);
+    const authorLabel = p.anonymous ? "匿名用户" : getDisplayNameById(p.authorId);
+    const kw = forumFilter.keyword;
+    const isExpanded = p._expanded;
+    const bodyPreview = (!isExpanded && p.body.length > 220) ? p.body.slice(0, 220) + "..." : p.body;
+
+    let pollHtml = "";
+    if (p.poll) {
+      const totalVotes = p.poll.options.reduce((s, o) => s + o.votes.length, 0);
+      const expired = p.poll.deadline && p.poll.deadline < now;
+      pollHtml = `<div class="poll-box">
+        <div class="row-between">
+          <strong>[投票] ${esc(p.poll.question)}</strong>
+          <span class="muted">${p.poll.multiple?"多选":"单选"} | 总票数 ${totalVotes} ${expired?"| 已截止":""}</span>
+        </div>
+        ${p.poll.options.map(o => {
+          const pct = totalVotes ? Math.round(o.votes.length / totalVotes * 100) : 0;
+          const voted = o.votes.includes(acc.id);
+          return `<div class="poll-opt" data-vote-post="${p.id}" data-vote-opt="${o.id}">
+            <div class="poll-bar" style="width:${pct}%"></div>
+            <span>${voted?"[已选] ":""}${esc(o.text)}</span>
+            <span>${o.votes.length}票 (${pct}%)</span>
+          </div>`;
+        }).join("")}
+      </div>`;
+    }
+
+    let imgsHtml = "";
+    if (p.images && p.images.length) {
+      const cnt = Math.min(4, p.images.length);
+      imgsHtml = `<div class="post-imgs img-grid count-${cnt}">
+        ${p.images.map((im, idx) => `<img class="media-thumb ${state.media.rounded?"rounded":""} ${state.media.bordered?"":"no-border"} ${state.media.blurPreview?"blurred":""}" src="${esc(im.src||im)}" data-open-pimg="${p.id}" data-idx="${idx}" loading="lazy" alt="帖子图片">`).join("")}
+      </div>`;
+    }
+
+    let commentHtml = "";
+    if (p._showComments) {
+      commentHtml = renderCommentSectionHtml(p, acc);
+    }
+
+    return `
+      <article class="post-card mode-${forumFilter.cardMode}" id="post-${p.id}">
+        <div class="row-between">
+          <div class="row">
+            ${p.anonymous ? `<div class="avatar sm">匿</div>` : renderAvatarHtml(authorLabel, getAvatarById(p.authorId), "sm")}
+            <div>
+              <strong style="cursor:pointer" data-author-click="${p.anonymous?"":p.authorId}">${highlightText(authorLabel, kw)}</strong>
+              <span class="muted"> · ${fmtTime(p.createdAt)} · ${esc(p.category || "综合")}</span>
+            </div>
+            ${isPinned ? `<span class="tag pin">置顶</span>` : ""}
+            ${p.essence ? `<span class="tag essence">精华</span>` : ""}
+            ${p.locked ? `<span class="tag lock">已锁定</span>` : ""}
+            ${p.visibility==="private" ? `<span class="tag">仅自己可见</span>` : ""}
+            ${p.aiGenerated ? `<span class="tag ai">AI生成</span>` : ""}
+          </div>
+          <div class="row">
+            ${!p.anonymous && !isMine ? `<button class="small ${isFollowing?"active":""}" data-toggle-follow="${p.authorId}">${isFollowing?"已关注":"关注"}</button>` : ""}
+            <button class="small ghost" data-not-interest="${p.id}">不感兴趣</button>
+          </div>
+        </div>
+        <div class="post-title" data-toggle-expand="${p.id}">${highlightText(p.title, kw)}</div>
+        <div class="post-body-wrap">
+          ${p.quote ? `<div class="quote-box">${esc(p.quote)}</div>` : ""}
+          <div class="post-body">${highlightText(bodyPreview, kw)}</div>
+          ${p.body.length > 220 ? `<button class="ghost small" data-toggle-expand="${p.id}">${isExpanded?"收起全文":"展开全文"}</button>` : ""}
+        </div>
+        ${imgsHtml}
+        ${pollHtml}
+        <div class="row" style="margin:6px 0">
+          ${(p.tags||[]).map(t => `<span class="tag" data-pick-tag="${esc(t)}">#${highlightText(t, kw)}</span>`).join("")}
+        </div>
+        <div class="row-between" style="margin-top:8px">
+          <div class="row">
+            <button class="small ${liked?"active":""}" data-like-post="${p.id}">赞 (${(p.likes||[]).length})</button>
+            <button class="small ghost" data-view-likes="${p.id}">名单</button>
+            <button class="small ${disliked?"active":""}" data-dislike-post="${p.id}">踩 (${(p.dislikes||[]).length})</button>
+            <button class="small" data-toggle-cmt="${p.id}">评论 (${activeCmts.length})</button>
+            <button class="small ${favObj?"active":""}" data-fav-post="${p.id}">${favObj?"已收藏":"收藏"}</button>
+            <button class="small" data-share-post="${p.id}">分享到私信</button>
+            <button class="small" data-copy-post="${p.id}">复制正文</button>
+          </div>
+          <div class="row">
+            ${isMine ? `<button class="small" data-edit-post="${p.id}">编辑</button>` : ""}
+            ${isMine ? `<button class="small" data-pin-post="${p.id}">${p.pinned?"取消置顶":"置顶"}</button>` : ""}
+            ${isMine ? `<button class="small" data-essence-post="${p.id}">${p.essence?"取消精华":"设精华"}</button>` : ""}
+            ${isMine ? `<button class="small" data-lock-post="${p.id}">${p.locked?"解锁":"锁定"}</button>` : ""}
+            ${isMine ? `<button class="danger small" data-del-post="${p.id}">删除</button>` : ""}
+            <button class="small ghost" data-report-post="${p.id}">举报</button>
+          </div>
+        </div>
+        ${commentHtml}
+      </article>
+    `;
+  }
+
+  function renderCommentSectionHtml(p, acc) {
+    const sortMode = p._cmtSort || "asc";
+    const onlyAuthor = !!p._cmtOnlyAuthor;
+    let list = state.comments.filter(c => c.postId === p.id && !c.parentId);
+    if (onlyAuthor) list = list.filter(c => c.authorId === p.authorId);
+    if (sortMode === "hot") list.sort((a,b) => (b.likes||[]).length - (a.likes||[]).length);
+    else list.sort((a,b) => a.createdAt - b.createdAt);
+
+    const draftVal = state.commentDrafts[p.id] || "";
+    const myCmtCount = state.comments.filter(c => c.postId === p.id && c.authorId === acc.id && !c.deleted).length;
+
+    const renderSingleCmt = (c, isNested) => {
+      const liked = (c.likes||[]).includes(acc.id);
+      const disliked = (c.dislikes||[]).includes(acc.id);
+      const isMine = c.authorId === acc.id;
+      const bodyWithMention = esc(c.body).replace(/@([^\s]+)/g, `<span class="mention" data-mention="$1">@$1</span>`);
+      const longFold = c.body.length > 160 && !c._expanded;
+      const showText = longFold ? esc(c.body.slice(0,160)) + "..." : bodyWithMention;
+      const replies = state.comments.filter(r => r.parentId === c.id).sort((a,b) => a.createdAt - b.createdAt);
+      return `
+        <div class="comment-item ${isNested?"nested":""}" id="cmt-${c.id}">
+          <div class="row-between">
+            <div class="row">
+              <strong>${esc(c.authorName || getDisplayNameById(c.authorId))}</strong>
+              ${c.replyToName ? `<span class="muted">回复 @${esc(c.replyToName)}</span>` : ""}
+              <span class="muted">${fmtTime(c.createdAt)} ${c.editedAt ? "(已编辑)" : ""}</span>
+            </div>
+            <div class="row">
+              ${!c.deleted ? `<button class="ghost small ${liked?"active":""}" data-like-cmt="${c.id}">赞(${(c.likes||[]).length})</button>` : ""}
+              ${!c.deleted ? `<button class="ghost small ${disliked?"active":""}" data-dislike-cmt="${c.id}">踩(${(c.dislikes||[]).length})</button>` : ""}
+              ${!c.deleted && !p.locked ? `<button class="ghost small" data-reply-cmt="${c.id}" data-post="${p.id}">回复</button>` : ""}
+              ${!c.deleted ? `<button class="ghost small" data-copy-cmt="${c.id}">复制</button>` : ""}
+              ${isMine && !c.deleted ? `<button class="ghost small" data-edit-cmt="${c.id}">编辑</button>` : ""}
+              ${isMine && !c.deleted ? `<button class="ghost small" style="color:var(--danger)" data-del-cmt="${c.id}">删除</button>` : ""}
+              ${!c.deleted ? `<button class="ghost small" data-report-cmt="${c.id}">举报</button>` : ""}
+            </div>
+          </div>
+          ${c.quote ? `<div class="quote-box">${esc(c.quote)}</div>` : ""}
+          <div class="post-body">${c.deleted ? "<span class='muted'>该评论已被删除</span>" : showText}</div>
+          ${!c.deleted && c.body.length > 160 ? `<button class="ghost small" data-expand-cmt="${c.id}">${longFold?"展开评论":"收起"}</button>` : ""}
+          ${replies.map(r => renderSingleCmt(r, true)).join("")}
+        </div>
+      `;
+    };
+
+    return `
+      <div class="comment-section">
+        <div class="row-between" style="margin-bottom:6px">
+          <div class="row">
+            <strong>评论区</strong>
+            <button class="small ${sortMode==="asc"?"active":""}" data-cmt-sort="${p.id}" data-val="asc">时间正序</button>
+            <button class="small ${sortMode==="hot"?"active":""}" data-cmt-sort="${p.id}" data-val="hot">按热度</button>
+            <button class="small ${onlyAuthor?"active":""}" data-cmt-author="${p.id}">只看作者</button>
+          </div>
+          ${myCmtCount > 0 ? `<button class="danger small" data-batch-del-cmt="${p.id}">批量删除我的评论(${myCmtCount})</button>` : ""}
+        </div>
+        ${p.locked ? `<div class="muted">该帖子已锁定，暂停评论。</div>` : `
+          <div class="col">
+            <textarea id="cmtInput-${p.id}" placeholder="写下你的评论（支持 @用户名，Ctrl+Enter 发送）..." data-cmt-draft="${p.id}" style="min-height:54px">${esc(draftVal)}</textarea>
+            <div class="row-between">
+              <div class="row">
+                <button class="small" data-cmt-emoji="${p.id}">文字表情</button>
+                <span class="muted" id="cmtCount-${p.id}">${draftVal.length} 字</span>
+              </div>
+              <button class="primary small" data-send-cmt="${p.id}">发表评论</button>
+            </div>
+          </div>
+        `}
+        <div>${list.length ? list.map(c => renderSingleCmt(c, false)).join("") : `<div class="muted" style="padding:8px 0">暂无评论，来抢个沙发吧。</div>`}</div>
+      </div>
+    `;
+  }
+
+  function recordBrowseHistory(post) {
+    state.browseHistory = state.browseHistory.filter(h => h.postId !== post.id);
+    state.browseHistory.unshift({ postId: post.id, title: post.title, time: nowTs() });
+    state.browseHistory = state.browseHistory.slice(0, 60);
+  }
+
+  function bindForumEvents() {
+    document.querySelectorAll("[data-ftab]").forEach(b => b.onclick = () => { forumFilter.tab = b.dataset.ftab; renderForum(); });
+    const searchInput = document.getElementById("forumSearchInput");
+    if (searchInput) {
+      document.getElementById("btnForumSearch").onclick = () => {
+        const kw = searchInput.value.trim();
+        forumFilter.keyword = kw;
+        if (kw && !state.searchHistory.includes(kw)) {
+          state.searchHistory.unshift(kw);
+          state.searchHistory = state.searchHistory.slice(0, 12);
+          persist();
+        }
+        renderForum();
+      };
+      searchInput.onkeydown = e => { if (e.key === "Enter") document.getElementById("btnForumSearch").click(); };
+      document.getElementById("btnClearForumSearch").onclick = () => { forumFilter.keyword = ""; renderForum(); };
+      document.getElementById("forumSort").onchange = e => { forumFilter.sort = e.target.value; renderForum(); };
+      document.getElementById("forumTime").onchange = e => { forumFilter.timeRange = e.target.value; renderForum(); };
+      document.getElementById("forumCardMode").onchange = e => { forumFilter.cardMode = e.target.value; renderForum(); };
+      document.getElementById("fEssence").onclick = () => { forumFilter.onlyEssence = !forumFilter.onlyEssence; renderForum(); };
+      document.getElementById("fPinned").onclick = () => { forumFilter.onlyPinned = !forumFilter.onlyPinned; renderForum(); };
+      document.getElementById("fImage").onclick = () => { forumFilter.onlyImage = !forumFilter.onlyImage; renderForum(); };
+      document.getElementById("fLiked").onclick = () => { forumFilter.onlyLiked = !forumFilter.onlyLiked; renderForum(); };
+      document.getElementById("fCommented").onclick = () => { forumFilter.onlyCommented = !forumFilter.onlyCommented; renderForum(); };
+    }
+    const ctag = document.getElementById("btnClearTag"); if (ctag) ctag.onclick = () => { forumFilter.tag = ""; renderForum(); };
+    const cauth = document.getElementById("btnClearAuthor"); if (cauth) cauth.onclick = () => { forumFilter.authorId = ""; renderForum(); };
+    const csh = document.getElementById("btnClearSearchHist"); if (csh) csh.onclick = () => { state.searchHistory = []; persist(); renderForum(); };
+    document.querySelectorAll("[data-sh]").forEach(el => el.onclick = () => { forumFilter.keyword = el.dataset.sh; renderForum(); });
+    document.querySelectorAll("[data-pick-tag]").forEach(el => el.onclick = () => { forumFilter.tab = "all"; forumFilter.tag = el.dataset.pickTag; renderForum(); });
+    document.querySelectorAll("[data-filter-author]").forEach(el => el.onclick = () => { forumFilter.tab = "all"; forumFilter.authorId = el.dataset.filterAuthor; renderForum(); });
+    document.querySelectorAll("[data-author-click]").forEach(el => el.onclick = () => {
+      if (!el.dataset.authorClick) return;
+      forumFilter.authorId = el.dataset.authorClick;
+      renderForum();
+    });
+    document.querySelectorAll("[data-toggle-expand]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.toggleExpand);
+      if (p) { p._expanded = !p._expanded; recordBrowseHistory(p); persist(); renderForum(); }
+    });
+    document.querySelectorAll("[data-open-pimg]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.openPimg);
+      if (p) openImageViewer(p.images, Number(el.dataset.idx));
+    });
+    document.querySelectorAll("[data-like-post]").forEach(el => el.onclick = () => {
+      const acc = getCurrentAccount();
+      const p = state.posts.find(x => x.id === el.dataset.likePost);
+      if (!p) return;
+      p.likes = p.likes || []; p.dislikes = p.dislikes || [];
+      if (p.likes.includes(acc.id)) p.likes = p.likes.filter(i => i !== acc.id);
+      else { p.likes.push(acc.id); p.dislikes = p.dislikes.filter(i => i !== acc.id); }
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-view-likes]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.viewLikes);
+      if (!p) return;
+      const names = (p.likes||[]).map(id => getDisplayNameById(id));
+      openModal("点赞名单", names.length ? `<p>${esc(names.join("、"))}</p>` : `<p class="muted">暂无点赞。</p>`);
+    });
+    document.querySelectorAll("[data-dislike-post]").forEach(el => el.onclick = () => {
+      const acc = getCurrentAccount();
+      const p = state.posts.find(x => x.id === el.dataset.dislikePost);
+      if (!p) return;
+      p.likes = p.likes || []; p.dislikes = p.dislikes || [];
+      if (p.dislikes.includes(acc.id)) p.dislikes = p.dislikes.filter(i => i !== acc.id);
+      else { p.dislikes.push(acc.id); p.likes = p.likes.filter(i => i !== acc.id); }
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-not-interest]").forEach(el => el.onclick = () => {
+      const id = el.dataset.notInterest;
+      if (!state.hiddenPostIds.includes(id)) state.hiddenPostIds.push(id);
+      persist(); toast("已减少同类推荐并隐藏该帖子"); renderForum();
+    });
+    document.querySelectorAll("[data-toggle-follow]").forEach(el => el.onclick = () => {
+      const fid = el.dataset.toggleFollow;
+      if (state.followingIds.includes(fid)) state.followingIds = state.followingIds.filter(i => i !== fid);
+      else state.followingIds.push(fid);
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-fav-post]").forEach(el => el.onclick = () => {
+      const pid = el.dataset.favPost;
+      const exist = state.favorites.find(f => f.postId === pid);
+      if (exist) {
+        state.favorites = state.favorites.filter(f => f.postId !== pid);
+        persist(); toast("已取消收藏"); renderForum();
+      } else {
+        openModal("选择收藏分组", `<label class="field-label">收藏到分组</label><select id="pickFavGrp">${state.favoriteGroups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>`, [
+          { text: "取消", onClick: closeModal },
+          { text: "确认收藏", cls: "primary", onClick: () => {
+            const g = document.getElementById("pickFavGrp").value;
+            state.favorites.push({ postId: pid, group: g, time: nowTs() });
+            persist(); closeModal(); toast("已收藏"); renderForum();
+          }}
+        ]);
+      }
+    });
+    document.querySelectorAll("[data-copy-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.copyPost);
+      if (!p) return;
+      navigator.clipboard ? navigator.clipboard.writeText(p.title + "\n" + p.body).then(() => toast("已复制正文")) : toast("请手动复制");
+    });
+    document.querySelectorAll("[data-share-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.sharePost);
+      if (!p) return;
+      if (!state.conversations.length) return toast("暂无聊天会话");
+      openModal("分享帖子到私信", `<select id="shareConvPick">${state.conversations.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("")}</select>`, [
+        { text: "取消", onClick: closeModal },
+        { text: "发送卡片", cls: "primary", onClick: () => {
+          const cid = document.getElementById("shareConvPick").value;
+          const acc = getCurrentAccount();
+          state.messages.push({
+            id: uid("msg"), convId: cid, senderId: acc.id, senderName: acc.nickname,
+            type: "share", content: p.title, sharePostId: p.id, shareExcerpt: p.body.slice(0, 60),
+            createdAt: nowTs(), read: true
+          });
+          const conv = state.conversations.find(c => c.id === cid);
+          if (conv) conv.updatedAt = nowTs();
+          persist(); closeModal(); toast("已分享到私信");
+        }}
+      ]);
+    });
+    document.querySelectorAll("[data-report-post]").forEach(el => el.onclick = () => openReportModal("post", el.dataset.reportPost));
+    document.querySelectorAll("[data-edit-post]").forEach(el => el.onclick = () => openPostEditorModal(state.posts.find(x => x.id === el.dataset.editPost)));
+    document.querySelectorAll("[data-pin-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.pinPost);
+      p.pinned = !p.pinned; p.pinExpireAt = p.pinned ? nowTs() + 86400000 * 3 : 0;
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-essence-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.essencePost);
+      p.essence = !p.essence; persist(); renderForum();
+    });
+    document.querySelectorAll("[data-lock-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.lockPost);
+      p.locked = !p.locked; persist(); renderForum();
+    });
+    document.querySelectorAll("[data-del-post]").forEach(el => el.onclick = () => {
+      const pid = el.dataset.delPost;
+      confirmDialog("删除帖子", "确认将该帖子移入本地回收站吗？", () => {
+        const idx = state.posts.findIndex(x => x.id === pid);
+        if (idx >= 0) {
+          const [removed] = state.posts.splice(idx, 1);
+          removed.deletedAt = nowTs();
+          state.deletedPosts.unshift(removed);
+          persist(); toast("已移入回收站"); renderForum();
+        }
+      });
+    });
+    document.querySelectorAll("[data-vote-post]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.votePost);
+      if (!p || !p.poll) return;
+      if (p.poll.deadline && p.poll.deadline < nowTs()) return toast("该投票已截止");
+      const acc = getCurrentAccount();
+      const oid = el.dataset.voteOpt;
+      if (!p.poll.multiple) {
+        p.poll.options.forEach(o => { o.votes = o.votes.filter(id => id !== acc.id); });
+      }
+      const opt = p.poll.options.find(o => o.id === oid);
+      if (opt) {
+        if (opt.votes.includes(acc.id)) opt.votes = opt.votes.filter(id => id !== acc.id);
+        else opt.votes.push(acc.id);
+      }
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-toggle-cmt]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.toggleCmt);
+      if (p) { p._showComments = !p._showComments; if (p._showComments) recordBrowseHistory(p); renderForum(); }
+    });
+    document.querySelectorAll("[data-cmt-sort]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.cmtSort);
+      if (p) { p._cmtSort = el.dataset.val; renderForum(); }
+    });
+    document.querySelectorAll("[data-cmt-author]").forEach(el => el.onclick = () => {
+      const p = state.posts.find(x => x.id === el.dataset.cmtAuthor);
+      if (p) { p._cmtOnlyAuthor = !p._cmtOnlyAuthor; renderForum(); }
+    });
+    document.querySelectorAll("[data-cmt-draft]").forEach(ta => {
+      ta.oninput = () => {
+        state.commentDrafts[ta.dataset.cmtDraft] = ta.value;
+        ta.style.height = "auto";
+        ta.style.height = Math.min(200, ta.scrollHeight) + "px";
+        const cnt = document.getElementById("cmtCount-" + ta.dataset.cmtDraft);
+        if (cnt) cnt.textContent = ta.value.length + " 字";
+        saveStateToStorage(state);
+      };
+      ta.onkeydown = e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          const btn = document.querySelector(`[data-send-cmt="${ta.dataset.cmtDraft}"]`);
+          if (btn) btn.click();
+        }
+      };
+    });
+    document.querySelectorAll("[data-cmt-emoji]").forEach(el => el.onclick = () => {
+      const pid = el.dataset.cmtEmoji;
+      const all = TEXT_KAOMOJI.concat(state.customKaomoji || []);
+      openModal("插入文字表情", `<div class="row">${all.map(k => `<button class="small" data-ins-k="${esc(k)}">${esc(k)}</button>`).join("")}</div>`);
+      document.querySelectorAll("[data-ins-k]").forEach(kb => kb.onclick = () => {
+        const ta = document.getElementById("cmtInput-" + pid);
+        if (ta) { ta.value += kb.dataset.insK; ta.dispatchEvent(new Event("input")); }
+        closeModal();
+      });
+    });
+    document.querySelectorAll("[data-send-cmt]").forEach(el => el.onclick = () => {
+      const pid = el.dataset.sendCmt;
+      const ta = document.getElementById("cmtInput-" + pid);
+      const val = (ta && ta.value || "").trim();
+      if (!val) return toast("请输入评论内容");
+      const acc = getCurrentAccount();
+      state.comments.push({
+        id: uid("cmt"), postId: pid, authorId: acc.id, authorName: acc.nickname,
+        body: val, quote: "", parentId: null, replyToName: "",
+        likes: [], dislikes: [], deleted: false, editedAt: 0, editHistory: [], createdAt: nowTs()
+      });
+      state.commentDrafts[pid] = "";
+      persist(); toast("评论已发布"); renderForum();
+    });
+    document.querySelectorAll("[data-like-cmt]").forEach(el => el.onclick = () => {
+      const acc = getCurrentAccount();
+      const c = state.comments.find(x => x.id === el.dataset.likeCmt);
+      if (!c) return;
+      c.likes = c.likes || []; c.dislikes = c.dislikes || [];
+      if (c.likes.includes(acc.id)) c.likes = c.likes.filter(i => i !== acc.id);
+      else { c.likes.push(acc.id); c.dislikes = c.dislikes.filter(i => i !== acc.id); }
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-dislike-cmt]").forEach(el => el.onclick = () => {
+      const acc = getCurrentAccount();
+      const c = state.comments.find(x => x.id === el.dataset.dislikeCmt);
+      if (!c) return;
+      c.likes = c.likes || []; c.dislikes = c.dislikes || [];
+      if (c.dislikes.includes(acc.id)) c.dislikes = c.dislikes.filter(i => i !== acc.id);
+      else { c.dislikes.push(acc.id); c.likes = c.likes.filter(i => i !== acc.id); }
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-copy-cmt]").forEach(el => el.onclick = () => {
+      const c = state.comments.find(x => x.id === el.dataset.copyCmt);
+      if (c && navigator.clipboard) navigator.clipboard.writeText(c.body).then(() => toast("已复制评论"));
+    });
+    document.querySelectorAll("[data-reply-cmt]").forEach(el => el.onclick = () => {
+      const c = state.comments.find(x => x.id === el.dataset.replyCmt);
+      const pid = el.dataset.post;
+      if (!c) return;
+      openModal(`回复 @${c.authorName}`, `<div class="quote-box">${esc(c.body.slice(0,80))}</div><textarea id="replyCmtBox" placeholder="输入回复内容..."></textarea>`, [
+        { text: "取消", onClick: closeModal },
+        { text: "发送回复", cls: "primary", onClick: () => {
+          const val = document.getElementById("replyCmtBox").value.trim();
+          if (!val) return toast("请输入回复内容");
+          const acc = getCurrentAccount();
+          state.comments.push({
+            id: uid("cmt"), postId: pid, authorId: acc.id, authorName: acc.nickname,
+            body: val, quote: c.body.slice(0, 60), parentId: c.parentId || c.id, replyToName: c.authorName,
+            likes: [], dislikes: [], deleted: false, editedAt: 0, editHistory: [], createdAt: nowTs()
+          });
+          persist(); closeModal(); toast("回复成功"); renderForum();
+        }}
+      ]);
+    });
+    document.querySelectorAll("[data-edit-cmt]").forEach(el => el.onclick = () => {
+      const c = state.comments.find(x => x.id === el.dataset.editCmt);
+      if (!c) return;
+      openModal("编辑评论", `<textarea id="editCmtBox">${esc(c.body)}</textarea>`, [
+        { text: "取消", onClick: closeModal },
+        { text: "保存修改", cls: "primary", onClick: () => {
+          const val = document.getElementById("editCmtBox").value.trim();
+          if (!val) return toast("内容不能为空");
+          c.editHistory = c.editHistory || [];
+          c.editHistory.push({ body: c.body, time: nowTs() });
+          c.body = val; c.editedAt = nowTs();
+          persist(); closeModal(); toast("评论已更新"); renderForum();
+        }}
+      ]);
+    });
+    document.querySelectorAll("[data-del-cmt]").forEach(el => el.onclick = () => {
+      const cid = el.dataset.delCmt;
+      confirmDialog("删除评论", "确认删除该评论吗？删除后将保留软删除占位。", () => {
+        const c = state.comments.find(x => x.id === cid);
+        if (c) { c.deleted = true; persist(); renderForum(); }
+      });
+    });
+    document.querySelectorAll("[data-batch-del-cmt]").forEach(el => el.onclick = () => {
+      const pid = el.dataset.batchDelCmt;
+      const acc = getCurrentAccount();
+      confirmDialog("批量删除评论", "确认软删除你在该帖子下的全部评论吗？", () => {
+        state.comments.forEach(c => { if (c.postId === pid && c.authorId === acc.id) c.deleted = true; });
+        persist(); renderForum();
+      });
+    });
+    document.querySelectorAll("[data-report-cmt]").forEach(el => el.onclick = () => openReportModal("comment", el.dataset.reportCmt));
+    document.querySelectorAll("[data-expand-cmt]").forEach(el => el.onclick = () => {
+      const c = state.comments.find(x => x.id === el.dataset.expandCmt);
+      if (c) { c._expanded = !c._expanded; renderForum(); }
+    });
+
+    // Sub-tabs events
+    document.querySelectorAll("[data-edit-draft]").forEach(el => el.onclick = () => {
+      const d = state.drafts.find(x => x.id === el.dataset.editDraft);
+      if (d) openPostEditorModal(null, d);
+    });
+    document.querySelectorAll("[data-del-draft]").forEach(el => el.onclick = () => {
+      state.drafts = state.drafts.filter(x => x.id !== el.dataset.delDraft);
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-fgrp]").forEach(el => el.onclick = () => { forumFilter.favGroup = el.dataset.fgrp; renderForum(); });
+    const nfg = document.getElementById("btnNewFavGroup");
+    if (nfg) nfg.onclick = () => openModal("新建收藏分组", `<input type="text" id="newFavGrpName" placeholder="分组名称">`, [
+      { text: "取消", onClick: closeModal },
+      { text: "创建", cls: "primary", onClick: () => {
+        const n = document.getElementById("newFavGrpName").value.trim();
+        if (n && !state.favoriteGroups.includes(n)) { state.favoriteGroups.push(n); persist(); closeModal(); renderForum(); }
+      }}
+    ]);
+    const rfg = document.getElementById("btnRenameFavGroup");
+    if (rfg) rfg.onclick = () => {
+      if (forumFilter.favGroup === "all") return toast("请先选中一个具体分组");
+      openModal("重命名分组", `<input type="text" id="renFavGrpName" value="${esc(forumFilter.favGroup)}">`, [
+        { text: "取消", onClick: closeModal },
+        { text: "保存", cls: "primary", onClick: () => {
+          const n = document.getElementById("renFavGrpName").value.trim();
+          if (!n) return;
+          const old = forumFilter.favGroup;
+          state.favoriteGroups = state.favoriteGroups.map(g => g === old ? n : g);
+          state.favorites.forEach(f => { if (f.group === old) f.group = n; });
+          forumFilter.favGroup = n;
+          persist(); closeModal(); renderForum();
+        }}
+      ]);
+    };
+    const dfg = document.getElementById("btnDelFavGroup");
+    if (dfg) dfg.onclick = () => {
+      if (forumFilter.favGroup === "all") return toast("请先选中一个具体分组");
+      confirmDialog("删除分组", `确认删除分组「${forumFilter.favGroup}」吗？`, () => {
+        const old = forumFilter.favGroup;
+        state.favoriteGroups = state.favoriteGroups.filter(g => g !== old);
+        state.favorites = state.favorites.filter(f => f.group !== old);
+        forumFilter.favGroup = "all";
+        persist(); renderForum();
+      });
+    };
+    document.querySelectorAll("[data-unfav]").forEach(el => el.onclick = () => {
+      state.favorites = state.favorites.filter(f => f.postId !== el.dataset.unfav);
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-goto-post]").forEach(el => el.onclick = () => {
+      forumFilter.tab = "all"; renderForum();
+      setTimeout(() => { const dom = document.getElementById("post-" + el.dataset.gotoPost); if (dom) dom.scrollIntoView({ behavior: "smooth" }); }, 50);
+    });
+    const cbh = document.getElementById("btnClearBrowseHist");
+    if (cbh) cbh.onclick = () => { state.browseHistory = []; persist(); renderForum(); };
+    document.querySelectorAll("[data-del-hist]").forEach(el => el.onclick = () => {
+      state.browseHistory = state.browseHistory.filter(h => h.postId !== el.dataset.delHist);
+      persist(); renderForum();
+    });
+    document.querySelectorAll("[data-restore-post]").forEach(el => el.onclick = () => {
+      const idx = state.deletedPosts.findIndex(x => x.id === el.dataset.restorePost);
+      if (idx >= 0) { const [p] = state.deletedPosts.splice(idx, 1); state.posts.unshift(p); persist(); renderForum(); }
+    });
+    document.querySelectorAll("[data-purge-post]").forEach(el => el.onclick = () => {
+      state.deletedPosts = state.deletedPosts.filter(x => x.id !== el.dataset.purgePost);
+      persist(); renderForum();
+    });
+  }
+
+  function openReportModal(type, targetId) {
+    openModal("举报内容", `
+      <div class="col">
+        <label class="field-label">举报理由</label>
+        <select id="repReason">
+          <option value="垃圾广告">垃圾广告</option>
+          <option value="不友善内容">不友善内容</option>
+          <option value="违规信息">违规信息</option>
+          <option value="其他原因">其他原因</option>
+        </select>
+        <label class="field-label">补充备注</label>
+        <textarea id="repNote" placeholder="填写备注说明..."></textarea>
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "提交举报", cls: "danger", onClick: () => {
+        state.reports.unshift({
+          id: uid("rep"), targetType: type, targetId,
+          reason: document.getElementById("repReason").value,
+          note: document.getElementById("repNote").value.trim(),
+          time: nowTs()
+        });
+        persist(); closeModal(); toast("举报记录已保存在本地");
+      }}
+    ]);
+  }
+
+  // Post Editor Modal + AI Generate & AI Regenerate
+  function openPostEditorModal(editPost, draftObj) {
+    const wv = getActiveWorldview();
+    const isEdit = !!editPost;
+    const src = editPost || draftObj || {};
+    let tempImages = src.images ? src.images.slice() : [];
+    let isAiGenerated = !!src.aiGenerated;
+
+    const selfPersona = getActiveSelfPersona();
+    const personaOptions = [
+      `<option value="self">${esc("本人人设：" + (selfPersona ? selfPersona.name : "默认"))}</option>`,
+      ...state.otherCharacterLibrary.map(oc => `<option value="other:${oc.id}">${esc("他人人设：" + oc.name + (oc.remarkTag ? " ("+oc.remarkTag+")" : ""))}</option>`)
+    ].join("");
+
+    const bodyHtml = `
+      <div class="col">
+        <div class="muted">当前世界观：${esc(wv.name)} | 文风：${esc(wv.styleTag)}（${esc(wv.styleDesc)}）</div>
+        <div class="card" style="background:var(--surface-alt);margin:0;padding:10px">
+          <div class="row-between">
+            <strong>AI 帖子辅助生成</strong>
+            <span class="tag ai">${isAiGenerated ? "标记为AI来源" : "手动创作"}</span>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <select id="peAiPersona" style="flex:1">${personaOptions}</select>
+            <input type="text" id="peAiPrompt" placeholder="补充提示词（例如：写一篇关于雨夜旧书店的随笔）" style="flex:1.5">
+            <button class="primary small" id="btnAiGenPost">${isEdit && isAiGenerated ? "重新AI生成" : "使用AI生成帖子"}</button>
+          </div>
+        </div>
+        <label class="field-label">帖子标题</label>
+        <input type="text" id="peTitle" value="${esc(src.title || "")}" placeholder="请输入标题">
+        <label class="field-label">正文内容（上限 5000 字）</label>
+        <textarea id="peBody" style="min-height:130px" placeholder="请输入正文...">${esc(src.body || "")}</textarea>
+        <div class="row-between">
+          <span class="muted" id="peCharCount">${(src.body || "").length} / 5000 字</span>
+          <span id="peSensitiveTip" style="color:var(--danger);font-size:0.86em"></span>
+        </div>
+        <label class="field-label">引用原文（可选）</label>
+        <input type="text" id="peQuote" value="${esc(src.quote || "")}" placeholder="引用某句原文展示在顶部">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">分类</label>
+            <select id="peCat">
+              <option value="日常" ${src.category==="日常"?"selected":""}>日常</option>
+              <option value="讨论" ${src.category==="讨论"?"selected":""}>讨论</option>
+              <option value="公告" ${src.category==="公告"?"selected":""}>公告</option>
+              <option value="创作" ${src.category==="创作"?"selected":""}>创作</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">自定义标签（逗号分隔）</label>
+            <input type="text" id="peTags" value="${esc((src.tags || []).join(","))}" placeholder="例如：日常,随笔">
+          </div>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="peAnon" ${src.anonymous?"checked":""}> 匿名发布</label>
+          <label><input type="checkbox" id="pePrivate" ${src.visibility==="private"?"checked":""}> 仅自己可见</label>
+          <label><input type="checkbox" id="peAddPoll"> 附带投票</label>
+        </div>
+        <div id="pePollWrap" style="display:none" class="poll-box">
+          <input type="text" id="pePollQ" placeholder="投票问题" style="margin-bottom:6px">
+          <input type="text" id="pePollOpts" placeholder="选项，用逗号分隔（例如：选项A,选项B,选项C）" style="margin-bottom:6px">
+          <label><input type="checkbox" id="pePollMulti"> 允许多选</label>
+        </div>
+        <div>
+          <label class="field-label">上传本地图片（压缩存储）</label>
+          <input type="file" id="peImgFile" accept="image/*" multiple>
+          <div id="peImgPreview" class="row" style="margin-top:6px"></div>
+        </div>
+      </div>
+    `;
+
+    openModal(isEdit ? "编辑帖子" : "发布新帖", bodyHtml, [
+      { text: "保存草稿", onClick: () => {
+        const d = {
+          id: draftObj ? draftObj.id : uid("draft"),
+          title: document.getElementById("peTitle").value.trim(),
+          body: document.getElementById("peBody").value,
+          quote: document.getElementById("peQuote").value.trim(),
+          category: document.getElementById("peCat").value,
+          tags: document.getElementById("peTags").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),
+          images: tempImages,
+          aiGenerated: isAiGenerated,
+          updatedAt: nowTs()
+        };
+        const idx = state.drafts.findIndex(x => x.id === d.id);
+        if (idx >= 0) state.drafts[idx] = d; else state.drafts.unshift(d);
+        persist(); closeModal(); toast("草稿已保存"); renderForum();
+      }},
+      { text: "取消", onClick: closeModal },
+      { text: isEdit ? "保存修改" : "立即发布", cls: "primary", onClick: () => {
+        const title = document.getElementById("peTitle").value.trim();
+        const body = document.getElementById("peBody").value.trim();
+        if (!title || !body) return toast("标题和正文不能为空");
+        if (body.length > 5000) return toast("正文超过 5000 字上限");
+        const tags = document.getElementById("peTags").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+        const acc = getCurrentAccount();
+
+        let poll = isEdit ? editPost.poll : null;
+        if (document.getElementById("peAddPoll").checked) {
+          const pq = document.getElementById("pePollQ").value.trim();
+          const po = document.getElementById("pePollOpts").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+          if (pq && po.length >= 2) {
+            poll = {
+              question: pq,
+              multiple: document.getElementById("pePollMulti").checked,
+              deadline: nowTs() + 86400000 * 7,
+              options: po.map((t, i) => ({ id: "opt_" + i + "_" + Date.now(), text: t, votes: [] }))
+            };
+          }
+        }
+
+        if (isEdit) {
+          editPost.title = title;
+          editPost.body = body;
+          editPost.quote = document.getElementById("peQuote").value.trim();
+          editPost.category = document.getElementById("peCat").value;
+          editPost.tags = tags;
+          editPost.anonymous = document.getElementById("peAnon").checked;
+          editPost.visibility = document.getElementById("pePrivate").checked ? "private" : "public";
+          editPost.images = tempImages;
+          editPost.aiGenerated = isAiGenerated;
+          editPost.poll = poll;
+          editPost.updatedAt = nowTs();
+        } else {
+          state.posts.unshift({
+            id: uid("post"),
+            authorId: acc.id,
+            authorName: acc.nickname,
+            anonymous: document.getElementById("peAnon").checked,
+            title, body,
+            quote: document.getElementById("peQuote").value.trim(),
+            category: document.getElementById("peCat").value,
+            tags,
+            images: tempImages,
+            pinned: false, pinExpireAt: 0, essence: false, locked: false,
+            visibility: document.getElementById("pePrivate").checked ? "private" : "public",
+            aiGenerated: isAiGenerated,
+            likes: [], dislikes: [], poll,
+            createdAt: nowTs(), updatedAt: nowTs()
+          });
+          if (draftObj) state.drafts = state.drafts.filter(x => x.id !== draftObj.id);
+        }
+        persist(); closeModal(); toast(isEdit ? "帖子已更新" : "发布成功"); renderForum();
+      }}
+    ], true);
+
+    const renderTempImgs = () => {
+      document.getElementById("peImgPreview").innerHTML = tempImages.map((im, i) => `<div style="position:relative"><img src="${esc(im.src)}" style="width:68px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"><button class="danger small" style="position:absolute;top:0;right:0;padding:0 4px" data-rm-peimg="${i}">X</button></div>`).join("");
+      document.querySelectorAll("[data-rm-peimg]").forEach(b => b.onclick = () => { tempImages.splice(Number(b.dataset.rmPeimg), 1); renderTempImgs(); });
+    };
+    renderTempImgs();
+
+    document.getElementById("peImgFile").onchange = e => {
+      Array.from(e.target.files || []).forEach(f => {
+        if (!f.type.startsWith("image/")) return toast("仅支持图片格式");
+        compressImageFile(f, 800, 0.72, dataUrl => {
+          tempImages.push({ src: dataUrl, caption: f.name });
+          state.media.history.unshift({ id: uid("img"), src: dataUrl, caption: f.name, time: nowTs() });
+          renderTempImgs();
+        });
+      });
+    };
+
+    document.getElementById("peAddPoll").onchange = e => {
+      document.getElementById("pePollWrap").style.display = e.target.checked ? "block" : "none";
+    };
+
+    const peBody = document.getElementById("peBody");
+    peBody.oninput = () => {
+      const len = peBody.value.length;
+      document.getElementById("peCharCount").textContent = `${len} / 5000 字`;
+      const hit = SENSITIVE_WORDS.filter(w => peBody.value.includes(w));
+      document.getElementById("peSensitiveTip").textContent = hit.length ? `提示：包含敏感词（${hit.join("、")}）` : (len > 5000 ? "已超过字数上限" : "");
+    };
+
+    document.getElementById("btnAiGenPost").onclick = async () => {
+      if (!state.api.url || !state.api.key) {
+        return toast("未配置 API 接口，请先在「设置与API」中配置地址和密钥");
+      }
+      const pVal = document.getElementById("peAiPersona").value;
+      const userPrompt = document.getElementById("peAiPrompt").value.trim() || "请符合当前世界观与文风，创作一篇自然的社区论坛帖子。";
+      let personaObj = null;
+      let isOther = false;
+      if (pVal.startsWith("other:")) {
+        personaObj = state.otherCharacterLibrary.find(o => o.id === pVal.slice(6));
+        isOther = true;
+      } else {
+        personaObj = getActiveSelfPersona();
+      }
+      const btn = document.getElementById("btnAiGenPost");
+      btn.textContent = "生成中...";
+      btn.disabled = true;
+      const sys = buildPersonaSystemPrompt(personaObj, isOther) + "\n请严格按以下格式输出：\n标题：这里写标题\n正文：这里写正文内容";
+      const res = await callOpenAICompatible(sys, userPrompt);
+      btn.textContent = isEdit && isAiGenerated ? "重新AI生成" : "使用AI生成帖子";
+      btn.disabled = false;
+      if (!res.ok) return toast("AI 生成失败：" + res.error);
+
+      let genTitle = "AI生成帖子";
+      let genBody = res.text;
+      const m = res.text.match(/标题[:：]([^\n]+)\n+正文[:：]([\s\S]*)/);
+      if (m) {
+        genTitle = m[1].trim();
+        genBody = m[2].trim();
+      }
+      const applyContent = () => {
+        document.getElementById("peTitle").value = genTitle;
+        document.getElementById("peBody").value = genBody;
+        peBody.dispatchEvent(new Event("input"));
+        isAiGenerated = true;
+        toast("已填充 AI 生成内容，请确认后保存/发布");
+      };
+      if (isEdit && isAiGenerated) {
+        if (confirm(`AI 已重新生成新内容：\n标题：${genTitle}\n\n确认覆盖当前编辑框内容吗？`)) {
+          applyContent();
+        }
+      } else {
+        applyContent();
+      }
+    };
+  }
+
+  // ==================== CHAT VIEW ====================
+  function renderChat() {
+    const el = document.getElementById("view-chat");
+    const acc = getCurrentAccount();
+    if (!currentConvId && state.conversations.length) currentConvId = state.conversations[0].id;
+    const activeConv = state.conversations.find(c => c.id === currentConvId) || null;
+    if (activeConv && activeConv.unread) { activeConv.unread = 0; persist(); }
+
+    const convs = state.conversations.slice().sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || b.updatedAt - a.updatedAt);
+
+    let html = `
+      <div class="chat-shell">
+        <div class="chat-left">
+          <div style="padding:8px;border-bottom:1px solid var(--border)" class="col">
+            <div class="row-between">
+              <strong>会话列表</strong>
+              <div class="row">
+                <button class="small" id="btnChatFriends">好友(${state.friends.length})</button>
+                <button class="small" id="btnNewGroup">建群</button>
+              </div>
+            </div>
+            <input type="text" id="chatSearchInput" placeholder="搜索聊天记录..." value="${esc(chatState.search)}">
+          </div>
+          <div class="conv-list">
+            ${convs.map(c => {
+              const lastMsg = state.messages.filter(m => m.convId === c.id).slice(-1)[0];
+              const preview = lastMsg ? (lastMsg.deleted ? "[已删除]" : lastMsg.recalled ? "[已撤回]" : lastMsg.type === "image" ? "[图片]" : lastMsg.type === "transfer" ? "[转账]" : lastMsg.type === "redpacket" ? "[红包]" : lastMsg.type === "share" ? "[分享]" : lastMsg.content) : "暂无消息";
+              return `<div class="conv-item ${c.id===currentConvId?"active":""}" data-conv-id="${c.id}">
+                ${renderAvatarHtml(c.title, c.targetId ? getAvatarById(c.targetId) : "", "sm")}
+                <div style="flex:1;min-width:0">
+                  <div class="row-between">
+                    <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.pinned?"[顶]":""}${esc(c.title)}</strong>
+                    ${c.unread ? `<span class="badge">${c.unread}</span>` : ""}
+                  </div>
+                  <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8em">${esc(preview)}</div>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+        <div class="chat-right">
+          ${activeConv ? renderActiveChatHtml(activeConv, acc) : `<div class="empty-state" style="margin:auto">请选择一个会话</div>`}
+        </div>
+      </div>
+    `;
+    el.innerHTML = html;
+    bindChatEvents(activeConv);
+    const box = document.getElementById("chatMessagesBox");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function renderActiveChatHtml(conv, acc) {
+    let msgs = state.messages.filter(m => m.convId === conv.id);
+    if (chatState.search.trim()) {
+      const kw = chatState.search.trim().toLowerCase();
+      msgs = msgs.filter(m => (m.content || "").toLowerCase().includes(kw));
+    }
+
+    const otherOptions = [
+      `<option value="">默认对话人设</option>`,
+      ...state.otherCharacterLibrary.map(oc => `<option value="${oc.id}" ${conv.otherCharacterId===oc.id?"selected":""}>${esc(oc.name)}</option>`)
+    ].join("");
+
+    return `
+      <div class="chat-header">
+        <div>
+          <strong>${esc(conv.title)}</strong>
+          <span class="muted">${conv.type==="group" ? `(${conv.members.length}人)` : ""}</span>
+          <span id="chatTypingTip" class="muted" style="margin-left:6px;color:var(--accent)"></span>
+        </div>
+        <div class="row">
+          <select id="convPersonaSelect" style="width:auto;padding:3px 6px" title="AI回复使用他人人设">${otherOptions}</select>
+          <button class="small" id="btnConvAiReply">AI回复</button>
+          <button class="small" id="btnChatMulti">${chatState.multiSelect?"取消多选":"多选"}</button>
+          ${chatState.multiSelect ? `<button class="danger small" id="btnChatBatchDel">删除(${chatState.selectedMsgIds.length})</button>` : ""}
+          <button class="small" id="btnConvMenu">更多</button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessagesBox">
+        ${msgs.map(m => renderMsgBubbleHtml(m, acc)).join("")}
+      </div>
+      <div class="chat-input-area">
+        ${chatState.replyToMsgId ? `<div class="row-between muted"><span>正在引用消息...</span><button class="ghost small" id="btnCancelReply">取消</button></div>` : ""}
+        ${chatState.editingMsgId ? `<div class="row-between" style="color:var(--accent);font-size:0.86em"><span>正在二次编辑消息（修改后保存将标记为已编辑）</span><button class="ghost small" id="btnCancelEditMsg">取消编辑</button></div>` : ""}
+        ${chatState.showEmoji ? `<div class="row" style="max-height:76px;overflow-y:auto">${TEXT_KAOMOJI.concat(state.customKaomoji||[]).map(k => `<button class="small" data-chat-k="${esc(k)}">${esc(k)}</button>`).join("")}</div>` : ""}
+        <div class="row">
+          <button class="small" id="btnChatEmoji">表情</button>
+          <button class="small" id="btnChatImg">图片</button>
+          <input type="file" id="chatImgInput" accept="image/*" multiple style="display:none">
+          <button class="small" id="btnChatTransfer">转账</button>
+          <button class="small" id="btnChatRedpacket">红包</button>
+          <button class="small" id="btnChatTrash">回收站(${state.messageTrash.length})</button>
+        </div>
+        <div class="row" style="flex-wrap:nowrap">
+          <textarea id="chatTextInput" placeholder="输入消息（Enter换行，Ctrl+Enter发送）..." style="min-height:46px;flex:1"></textarea>
+          <button class="primary" id="btnSendMsg" style="height:46px">${chatState.editingMsgId?"保存":"发送"}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMsgBubbleHtml(m, acc) {
+    const isSelf = m.senderId === acc.id;
+    const checked = chatState.selectedMsgIds.includes(m.id);
+    const replyTarget = m.replyToId ? state.messages.find(x => x.id === m.replyToId) : null;
+
+    let inner = "";
+    if (m.deleted) {
+      inner = `<div class="msg-bubble deleted">该消息已删除</div>`;
+    } else if (m.recalled) {
+      inner = `<div class="msg-bubble deleted">${esc(m.senderName)} 撤回了一条消息</div>`;
+    } else if (m.type === "image") {
+      const cnt = Math.min(4, (m.images||[]).length);
+      inner = `<div class="msg-bubble" data-msg-menu="${m.id}" style="padding:6px">
+        <div class="img-grid count-${cnt}" style="margin:0">
+          ${(m.images||[]).map((im,i)=>`<img class="media-thumb ${state.media.rounded?"rounded":""}" src="${esc(im.src||im)}" data-open-mimg="${m.id}" data-idx="${i}" alt="图片">`).join("")}
+        </div>
+        ${m.content ? `<div style="margin-top:4px">${esc(m.content)}</div>` : ""}
+      </div>`;
+    } else if (m.type === "transfer") {
+      const amtStr = state.wallet.hideAmount ? "***" : ("￥" + Number(m.amount).toFixed(2));
+      inner = `<div class="transfer-card ${state.wallet.transferStyle==="dark"?"style-dark":""} ${m.claimed?"claimed":""}" data-click-transfer="${m.id}" data-msg-menu="${m.id}">
+        <div class="tc-top">
+          <strong>${amtStr}</strong>
+          <div style="font-size:0.86em">${esc(m.content || "转账")}</div>
+          <div style="font-size:0.78em;margin-top:2px">${m.claimed ? "已领取" : "待领取（点击模拟）"}</div>
+        </div>
+        <div class="tc-bot">本地模拟转账</div>
+      </div>`;
+    } else if (m.type === "redpacket") {
+      const opened = !!m.opened;
+      const expired = m.expireAt && m.expireAt < nowTs() && !opened;
+      inner = `<div class="redpacket-card cover-${m.cover||"red"} ${opened?"opened":""}" data-click-rp="${m.id}" data-msg-menu="${m.id}">
+        <div class="rp-top">
+          <strong>${esc(m.coverText || m.content || "恭喜发财")}</strong>
+          <div style="font-size:0.8em;margin-top:4px">${expired ? "已过期退回" : opened ? "已拆开" : "点击拆开红包"}</div>
+        </div>
+        <div class="rp-bot">${m.rpMode==="lucky"?"拼手气红包":"普通红包"} · 本地模拟</div>
+      </div>`;
+    } else if (m.type === "share") {
+      inner = `<div class="share-card" data-msg-menu="${m.id}" data-open-share="${m.sharePostId}">
+        <strong>[论坛分享] ${esc(m.content)}</strong>
+        <div class="muted" style="margin-top:4px">${esc(m.shareExcerpt || "")}</div>
+      </div>`;
+    } else {
+      inner = `<div class="msg-bubble" data-msg-menu="${m.id}">${highlightText(m.content, chatState.search)}</div>`;
+    }
+
+    return `
+      <div class="msg-row ${isSelf?"self":"other"}">
+        ${chatState.multiSelect && isSelf && !m.deleted ? `<input type="checkbox" data-sel-msg="${m.id}" ${checked?"checked":""}>` : ""}
+        ${renderAvatarHtml(m.senderName, getAvatarById(m.senderId), "sm")}
+        <div class="msg-bubble-wrap">
+          <div class="msg-meta">
+            <span>${esc(m.senderName)}</span>
+            <span>${fmtTime(m.createdAt)}</span>
+            ${m.edited ? `<span style="color:var(--accent);cursor:pointer" data-edit-hist="${m.id}">已编辑(${fmtTime(m.editedAt)})</span>` : ""}
+            ${isSelf ? `<span>${m.read!==false?"已读":"未读"}</span>` : ""}
+          </div>
+          ${replyTarget ? `<div class="quote-box" style="margin:2px 0">引用 ${esc(replyTarget.senderName)}：${esc((replyTarget.content||"").slice(0,40))}</div>` : ""}
+          ${inner}
+        </div>
+      </div>
+    `;
+  }
+
+  function bindChatEvents(activeConv) {
+    document.querySelectorAll("[data-conv-id]").forEach(el => el.onclick = () => {
+      currentConvId = el.dataset.convId;
+      chatState.editingMsgId = null; chatState.replyToMsgId = null;
+      renderChat();
+    });
+    const si = document.getElementById("chatSearchInput");
+    if (si) si.onchange = () => { chatState.search = si.value; renderChat(); };
+
+    const bf = document.getElementById("btnChatFriends");
+    if (bf) bf.onclick = openFriendsModal;
+    const bg = document.getElementById("btnNewGroup");
+    if (bg) bg.onclick = () => openModal("新建群聊", `<input type="text" id="newGroupName" placeholder="群聊名称">`, [
+      { text: "取消", onClick: closeModal },
+      { text: "创建", cls: "primary", onClick: () => {
+        const name = document.getElementById("newGroupName").value.trim();
+        if (!name) return toast("请输入群名称");
+        const acc = getCurrentAccount();
+        const cid = uid("conv");
+        state.conversations.unshift({
+          id: cid, type: "group", title: name, targetId: "", members: [acc.id],
+          pinned: false, muted: false, unread: 0, updatedAt: nowTs()
+        });
+        currentConvId = cid; persist(); closeModal(); renderChat();
+      }}
+    ]);
+
+    if (!activeConv) return;
+    document.getElementById("convPersonaSelect").onchange = e => {
+      activeConv.otherCharacterId = e.target.value; persist();
+    };
+    document.getElementById("btnConvAiReply").onclick = async () => {
+      if (!state.api.url || !state.api.key) {
+        return toast("未配置 API 接口，请先前往「设置与API」配置，无法离线伪造 AI 回复");
+      }
+      const oc = state.otherCharacterLibrary.find(o => o.id === activeConv.otherCharacterId);
+      const sys = buildPersonaSystemPrompt(oc || getActiveSelfPersona(), !!oc);
+      const recent = state.messages.filter(m => m.convId === activeConv.id && !m.deleted && !m.recalled).slice(-6)
+        .map(m => `${m.senderName}: ${m.content}`).join("\n");
+      const tip = document.getElementById("chatTypingTip");
+      if (tip) tip.textContent = "对方正在输入...";
+      const res = await callOpenAICompatible(sys, "以下是最近聊天记录，请以你的角色身份回复下一句：\n" + recent, activeConv.modelOverride || "");
+      if (tip) tip.textContent = "";
+      if (!res.ok) return toast("AI 回复失败：" + res.error);
+      state.messages.push({
+        id: uid("msg"), convId: activeConv.id,
+        senderId: activeConv.targetId || (oc ? oc.id : "ai_bot"),
+        senderName: oc ? oc.name : activeConv.title,
+        type: "text", content: res.text, createdAt: nowTs(), read: true
+      });
+      activeConv.updatedAt = nowTs();
+      persist(); playBeep(); triggerVibrate([60]); sendDesktopNotification(oc ? oc.name : activeConv.title, res.text.slice(0,50));
+      renderChat();
+    };
+
+    document.getElementById("btnChatMulti").onclick = () => {
+      chatState.multiSelect = !chatState.multiSelect; chatState.selectedMsgIds = []; renderChat();
+    };
+    const bbd = document.getElementById("btnChatBatchDel");
+    if (bbd) bbd.onclick = () => {
+      if (!chatState.selectedMsgIds.length) return toast("请先勾选消息");
+      confirmDialog("批量删除", `确认删除选中的 ${chatState.selectedMsgIds.length} 条消息吗？`, () => {
+        chatState.selectedMsgIds.forEach(id => {
+          const m = state.messages.find(x => x.id === id);
+          if (m) { m.deleted = true; state.messageTrash.unshift(Object.assign({}, m, { trashedAt: nowTs() })); }
+        });
+        chatState.selectedMsgIds = []; chatState.multiSelect = false; persist(); renderChat();
+      });
+    };
+
+    document.getElementById("btnConvMenu").onclick = e => {
+      showCtxMenu(e.clientX, e.clientY, [
+        { text: activeConv.pinned ? "取消置顶" : "置顶会话", onClick: () => { activeConv.pinned = !activeConv.pinned; persist(); renderChat(); } },
+        { text: activeConv.muted ? "取消免打扰" : "免打扰", onClick: () => { activeConv.muted = !activeConv.muted; persist(); renderChat(); } },
+        { text: "指定单聊模型", onClick: () => openModal("单聊模型设置", `<input type="text" id="convModelIn" value="${esc(activeConv.modelOverride||"")}" placeholder="留空使用全局模型">`, [
+          { text: "取消", onClick: closeModal },
+          { text: "保存", cls: "primary", onClick: () => { activeConv.modelOverride = document.getElementById("convModelIn").value.trim(); persist(); closeModal(); } }
+        ])},
+        { text: "清空聊天记录", danger: true, onClick: () => confirmDialog("清空记录", "确认清空该会话全部聊天记录吗？", () => {
+          state.messages = state.messages.filter(m => m.convId !== activeConv.id); persist(); renderChat();
+        })},
+        { text: "删除会话", danger: true, onClick: () => confirmDialog("删除会话", "确认删除该会话吗？", () => {
+          state.conversations = state.conversations.filter(c => c.id !== activeConv.id);
+          currentConvId = null; persist(); renderChat();
+        })}
+      ]);
+    };
+
+    document.getElementById("btnChatEmoji").onclick = () => { chatState.showEmoji = !chatState.showEmoji; renderChat(); };
+    document.querySelectorAll("[data-chat-k]").forEach(b => b.onclick = () => {
+      const ta = document.getElementById("chatTextInput");
+      ta.value += b.dataset.chatK; ta.focus();
+    });
+    document.getElementById("btnChatImg").onclick = () => document.getElementById("chatImgInput").click();
+    document.getElementById("chatImgInput").onchange = e => {
+      const files = Array.from(e.target.files || []).filter(f => f.type.startsWith("image/"));
+      if (!files.length) return;
+      const imgs = [];
+      let done = 0;
+      files.forEach(f => compressImageFile(f, 800, 0.72, dataUrl => {
+        imgs.push({ src: dataUrl, caption: f.name });
+        state.media.history.unshift({ id: uid("img"), src: dataUrl, caption: f.name, time: nowTs() });
+        done++;
+        if (done === files.length) {
+          const acc = getCurrentAccount();
+          state.messages.push({
+            id: uid("msg"), convId: activeConv.id, senderId: acc.id, senderName: acc.nickname,
+            type: "image", content: "", images: imgs, createdAt: nowTs(), read: true
+          });
+          activeConv.updatedAt = nowTs();
+          persist(); playBeep(); renderChat();
+        }
+      }));
+    };
+    document.getElementById("btnChatTransfer").onclick = () => openTransferModal(activeConv);
+    document.getElementById("btnChatRedpacket").onclick = () => openRedpacketModal(activeConv);
+    document.getElementById("btnChatTrash").onclick = openMsgTrashModal;
+
+    const btnCancelR = document.getElementById("btnCancelReply");
+    if (btnCancelR) btnCancelR.onclick = () => { chatState.replyToMsgId = null; renderChat(); };
+    const btnCancelE = document.getElementById("btnCancelEditMsg");
+    if (btnCancelE) btnCancelE.onclick = () => { chatState.editingMsgId = null; renderChat(); };
+
+    const ta = document.getElementById("chatTextInput");
+    if (chatState.editingMsgId) {
+      const em = state.messages.find(x => x.id === chatState.editingMsgId);
+      if (em) ta.value = em.content;
+    }
+    const sendAction = () => {
+      const val = ta.value.trim();
+      if (!val) return;
+      const acc = getCurrentAccount();
+      if (chatState.editingMsgId) {
+        const em = state.messages.find(x => x.id === chatState.editingMsgId);
+        if (em) {
+          em.editHistory = em.editHistory || [];
+          em.editHistory.push({ content: em.content, time: nowTs() });
+          em.content = val; em.edited = true; em.editedAt = nowTs();
+        }
+        chatState.editingMsgId = null;
+        persist(); toast("消息已编辑"); renderChat();
+        return;
+      }
+      state.messages.push({
+        id: uid("msg"), convId: activeConv.id, senderId: acc.id, senderName: acc.nickname,
+        type: "text", content: val, replyToId: chatState.replyToMsgId,
+        edited: false, deleted: false, recalled: false, createdAt: nowTs(), read: true
+      });
+      chatState.replyToMsgId = null;
+      activeConv.updatedAt = nowTs();
+      persist(); playBeep(); renderChat();
+    };
+    document.getElementById("btnSendMsg").onclick = sendAction;
+    ta.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendAction(); } };
+
+    document.querySelectorAll("[data-sel-msg]").forEach(cb => cb.onchange = () => {
+      const id = cb.dataset.selMsg;
+      if (cb.checked) { if (!chatState.selectedMsgIds.includes(id)) chatState.selectedMsgIds.push(id); }
+      else chatState.selectedMsgIds = chatState.selectedMsgIds.filter(i => i !== id);
+      const b = document.getElementById("btnChatBatchDel");
+      if (b) b.textContent = `删除(${chatState.selectedMsgIds.length})`;
+    });
+
+    document.querySelectorAll("[data-msg-menu]").forEach(el => {
+      el.oncontextmenu = e => { e.preventDefault(); openMsgCtxMenu(e.clientX, e.clientY, el.dataset.msgMenu); };
+      el.onclick = e => {
+        if (e.target.closest("[data-open-mimg],[data-click-transfer],[data-click-rp],[data-open-share]")) return;
+        openMsgCtxMenu(e.clientX, e.clientY, el.dataset.msgMenu);
+      };
+    });
+    document.querySelectorAll("[data-open-mimg]").forEach(el => el.onclick = () => {
+      const m = state.messages.find(x => x.id === el.dataset.openMimg);
+      if (m) openImageViewer(m.images, Number(el.dataset.idx));
+    });
+    document.querySelectorAll("[data-open-share]").forEach(el => el.onclick = () => {
+      switchView("forum");
+      setTimeout(() => { const d = document.getElementById("post-" + el.dataset.openShare); if (d) d.scrollIntoView({ behavior: "smooth" }); }, 80);
+    });
+    document.querySelectorAll("[data-edit-hist]").forEach(el => el.onclick = () => {
+      const m = state.messages.find(x => x.id === el.dataset.editHist);
+      if (!m || !m.editHistory) return;
+      openModal("编辑历史", m.editHistory.map(h => `<div class="quote-box">${fmtTime(h.time)}：${esc(h.content)}</div>`).join(""));
+    });
+    document.querySelectorAll("[data-click-transfer]").forEach(el => el.onclick = () => {
+      const m = state.messages.find(x => x.id === el.dataset.clickTransfer);
+      if (!m || m.claimed) return;
+      m.claimed = true;
+      state.wallet.balance = Number((state.wallet.balance + Number(m.amount)).toFixed(2));
+      state.wallet.records.unshift({ id: uid("wrec"), type: "transfer_in", amount: Number(m.amount), note: m.content || "模拟转账领取", target: m.senderName, createdAt: nowTs() });
+      persist(); toast(`已模拟领取 ￥${Number(m.amount).toFixed(2)}`); renderChat();
+    });
+    document.querySelectorAll("[data-click-rp]").forEach(el => el.onclick = () => {
+      const m = state.messages.find(x => x.id === el.dataset.clickRp);
+      if (!m) return;
+      if (m.expireAt && m.expireAt < nowTs() && !m.opened) return toast("该红包已过期退回");
+      if (!m.opened) {
+        m.opened = true;
+        const gain = m.rpMode === "lucky" ? Number((Math.random() * m.amount * 0.9 + 0.01).toFixed(2)) : Number(m.amount);
+        m.gainAmount = gain;
+        state.wallet.balance = Number((state.wallet.balance + gain).toFixed(2));
+        state.wallet.records.unshift({ id: uid("wrec"), type: "rp_in", amount: gain, note: m.coverText || "拆开模拟红包", target: m.senderName, createdAt: nowTs() });
+        persist();
+      }
+      openModal("红包详情", `<div class="${state.wallet.redpacketAnim?"rp-open-anim":""}" style="text-align:center;padding:16px">
+        <div style="font-size:1.8em;font-weight:700;color:var(--danger)">￥${Number(m.gainAmount || m.amount).toFixed(2)}</div>
+        <div class="muted" style="margin-top:6px">${esc(m.coverText || m.content)}</div>
+        <div class="muted" style="margin-top:8px">纯本地模拟红包，无真实资金流动</div>
+      </div>`);
+      renderChat();
+    });
+  }
+
+  function openMsgCtxMenu(x, y, msgId) {
+    const m = state.messages.find(i => i.id === msgId);
+    if (!m || m.deleted) return;
+    const acc = getCurrentAccount();
+    const isSelf = m.senderId === acc.id;
+    const canEdit = isSelf && m.type === "text" && !m.recalled;
+    const items = [
+      { text: "复制内容", onClick: () => navigator.clipboard && navigator.clipboard.writeText(m.content || "").then(() => toast("已复制")) },
+      { text: "引用回复", onClick: () => { chatState.replyToMsgId = m.id; renderChat(); } },
+      { text: "转发好友", onClick: () => openModal("转发消息", `<select id="fwdConv">${state.conversations.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("")}</select>`, [
+        { text: "取消", onClick: closeModal },
+        { text: "转发", cls: "primary", onClick: () => {
+          const cid = document.getElementById("fwdConv").value;
+          state.messages.push(Object.assign({}, m, { id: uid("msg"), convId: cid, senderId: acc.id, senderName: acc.nickname, createdAt: nowTs() }));
+          persist(); closeModal(); toast("已转发");
+        }}
+      ])}
+    ];
+    if (canEdit) items.unshift({ text: "二次编辑", onClick: () => { chatState.editingMsgId = m.id; renderChat(); } });
+    if (isSelf && !m.recalled && (nowTs() - m.createdAt < 120000)) {
+      items.push({ text: "撤回消息", onClick: () => { m.recalled = true; persist(); renderChat(); } });
+    }
+    if (isSelf) {
+      items.push({ text: "删除消息", danger: true, onClick: () => confirmDialog("删除消息", "确认删除该条消息吗？删除后将进入回收站。", () => {
+        m.deleted = true;
+        state.messageTrash.unshift(Object.assign({}, m, { trashedAt: nowTs() }));
+        persist(); renderChat();
+      })});
+    }
+    showCtxMenu(x, y, items);
+  }
+
+  function openTransferModal(conv) {
+    openModal("模拟转账（无真实资金）", `
+      <div class="col">
+        <label class="field-label">转账金额（本地钱包余额：￥${state.wallet.balance.toFixed(2)}）</label>
+        <input type="number" id="trAmt" value="10" min="0.01" step="0.01">
+        <label class="field-label">备注</label>
+        <input type="text" id="trNote" placeholder="填写转账备注">
+        <div class="row">${TRANSFER_SHORTCUTS.map(s=>`<button class="small" data-tr-sc="${s}">${s}</button>`).join("")}</div>
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "确认模拟转账", cls: "primary", onClick: () => {
+        const amt = Number(document.getElementById("trAmt").value);
+        if (!amt || amt <= 0) return toast("请输入有效金额");
+        if (amt > state.wallet.balance) return toast("本地模拟余额不足");
+        const acc = getCurrentAccount();
+        const note = document.getElementById("trNote").value.trim() || "转账";
+        state.wallet.balance = Number((state.wallet.balance - amt).toFixed(2));
+        state.wallet.records.unshift({ id: uid("wrec"), type: "transfer_out", amount: amt, note, target: conv.title, createdAt: nowTs() });
+        state.messages.push({
+          id: uid("msg"), convId: conv.id, senderId: acc.id, senderName: acc.nickname,
+          type: "transfer", amount: amt, content: note, claimed: false, createdAt: nowTs(), read: true
+        });
+        conv.updatedAt = nowTs();
+        persist(); closeModal(); renderChat(); toast("模拟转账已发出");
+      }}
+    ]);
+    document.querySelectorAll("[data-tr-sc]").forEach(b => b.onclick = () => { document.getElementById("trNote").value = b.dataset.trSc; });
+  }
+
+  function openRedpacketModal(conv) {
+    openModal("发送模拟红包（无真实资金）", `
+      <div class="col">
+        <div class="grid-2">
+          <div><label class="field-label">总金额</label><input type="number" id="rpAmt" value="20" min="0.01" step="0.01"></div>
+          <div><label class="field-label">类型</label><select id="rpMode"><option value="normal">普通红包</option><option value="lucky">拼手气红包</option></select></div>
+        </div>
+        <label class="field-label">祝福语 / 封面文字</label>
+        <input type="text" id="rpText" value="恭喜发财，大吉大利">
+        <div class="row">${RP_SHORTCUTS.map(s=>`<button class="small" data-rp-sc="${s}">${s}</button>`).join("")}</div>
+        <label class="field-label">红包封面</label>
+        <select id="rpCover"><option value="red">经典红</option><option value="gold">流金棕</option><option value="ink">素雅墨</option></select>
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "塞钱进模拟红包", cls: "primary", onClick: () => {
+        const amt = Number(document.getElementById("rpAmt").value);
+        if (!amt || amt <= 0) return toast("请输入有效金额");
+        if (amt > state.wallet.balance) return toast("本地模拟余额不足");
+        const acc = getCurrentAccount();
+        const coverText = document.getElementById("rpText").value.trim() || "恭喜发财";
+        state.wallet.balance = Number((state.wallet.balance - amt).toFixed(2));
+        state.wallet.records.unshift({ id: uid("wrec"), type: "rp_out", amount: amt, note: coverText, target: conv.title, createdAt: nowTs() });
+        state.messages.push({
+          id: uid("msg"), convId: conv.id, senderId: acc.id, senderName: acc.nickname,
+          type: "redpacket", amount: amt, coverText, content: coverText,
+          rpMode: document.getElementById("rpMode").value, cover: document.getElementById("rpCover").value,
+          opened: false, expireAt: nowTs() + 86400000, createdAt: nowTs(), read: true
+        });
+        conv.updatedAt = nowTs();
+        persist(); closeModal(); renderChat(); toast("模拟红包已发出");
+      }}
+    ]);
+    document.querySelectorAll("[data-rp-sc]").forEach(b => b.onclick = () => { document.getElementById("rpText").value = b.dataset.rpSc; });
+  }
+
+  function openMsgTrashModal() {
+    openModal("消息回收站", `
+      <div class="col">
+        ${state.messageTrash.length ? state.messageTrash.map(m => `
+          <div class="card row-between" style="margin:0;padding:8px">
+            <div><div>${esc((m.content||"[非文本]").slice(0,50))}</div><div class="muted">${fmtTime(m.trashedAt)}</div></div>
+            <div class="row">
+              <button class="primary small" data-rest-msg="${m.id}">恢复</button>
+              <button class="danger small" data-purge-msg="${m.id}">删除</button>
+            </div>
+          </div>
+        `).join("") : `<div class="muted">回收站为空</div>`}
+      </div>
+    `, [
+      { text: "一键清空", cls: "danger", onClick: () => { state.messageTrash = []; persist(); closeModal(); renderChat(); } },
+      { text: "关闭", onClick: closeModal }
+    ]);
+    document.querySelectorAll("[data-rest-msg]").forEach(b => b.onclick = () => {
+      const idx = state.messageTrash.findIndex(x => x.id === b.dataset.restMsg);
+      if (idx >= 0) {
+        const tm = state.messageTrash.splice(idx, 1)[0];
+        const orig = state.messages.find(x => x.id === tm.id);
+        if (orig) orig.deleted = false; else { tm.deleted = false; state.messages.push(tm); }
+        persist(); closeModal(); renderChat(); toast("已恢复消息");
+      }
+    });
+    document.querySelectorAll("[data-purge-msg]").forEach(b => b.onclick = () => {
+      state.messageTrash = state.messageTrash.filter(x => x.id !== b.dataset.purgeMsg);
+      persist(); openMsgTrashModal();
+    });
+  }
+
+  function openFriendsModal() {
+    const html = `
+      <div class="col">
+        <strong>好友申请 (${state.friendRequests.length})</strong>
+        ${state.friendRequests.map(r => `<div class="card row-between" style="margin:0;padding:8px">
+          <div><strong>${esc(r.nickname)}</strong><div class="muted">${esc(r.note)}</div></div>
+          <div class="row">
+            <button class="primary small" data-acc-req="${r.id}">通过</button>
+            <button class="danger small" data-rej-req="${r.id}">拒绝</button>
+          </div>
+        </div>`).join("") || `<div class="muted">暂无申请</div>`}
+        <div class="divider"></div>
+        <strong>好友列表 (${state.friends.length})</strong>
+        ${state.friends.map(f => `<div class="card row-between" style="margin:0;padding:8px">
+          <div><strong>${esc(f.remark || f.nickname)}</strong> <span class="tag">${esc(f.group||"默认")}</span> ${f.blocked?`<span class="tag lock">已拉黑</span>`:""}</div>
+          <div class="row">
+            <button class="small" data-fr-remark="${f.id}">备注</button>
+            <button class="small" data-fr-block="${f.id}">${f.blocked?"解除拉黑":"拉黑"}</button>
+            <button class="danger small" data-fr-del="${f.id}">删除</button>
+          </div>
+        </div>`).join("")}
+      </div>
+    `;
+    openModal("好友管理", html);
+    document.querySelectorAll("[data-acc-req]").forEach(b => b.onclick = () => {
+      const idx = state.friendRequests.findIndex(r => r.id === b.dataset.accReq);
+      if (idx >= 0) {
+        const [r] = state.friendRequests.splice(idx, 1);
+        const fid = uid("user");
+        state.friends.push({ id: fid, nickname: r.nickname, remark: "", group: "新朋友", pinned: false, blocked: false });
+        state.conversations.unshift({ id: uid("conv"), type: "dm", title: r.nickname, targetId: fid, members: [state.currentAccountId, fid], pinned: false, muted: false, unread: 0, updatedAt: nowTs() });
+        persist(); openFriendsModal(); renderChat();
+      }
+    });
+    document.querySelectorAll("[data-rej-req]").forEach(b => b.onclick = () => {
+      state.friendRequests = state.friendRequests.filter(r => r.id !== b.dataset.rejReq);
+      persist(); openFriendsModal();
+    });
+    document.querySelectorAll("[data-fr-remark]").forEach(b => b.onclick = () => {
+      const f = state.friends.find(x => x.id === b.dataset.frRemark);
+      const n = prompt("输入备注名：", f.remark || f.nickname);
+      if (n !== null) { f.remark = n.trim(); persist(); openFriendsModal(); renderChat(); }
+    });
+    document.querySelectorAll("[data-fr-block]").forEach(b => b.onclick = () => {
+      const f = state.friends.find(x => x.id === b.dataset.frBlock);
+      f.blocked = !f.blocked; persist(); openFriendsModal();
+    });
+    document.querySelectorAll("[data-fr-del]").forEach(b => b.onclick = () => {
+      state.friends = state.friends.filter(x => x.id !== b.dataset.frDel);
+      persist(); openFriendsModal();
+    });
+  }
+
+  // ==================== WALLET VIEW ====================
+  function renderWallet() {
+    const el = document.getElementById("view-wallet");
+    const w = state.wallet;
+    const typeLabel = { recharge: "充值", consume: "消费", transfer_out: "转账发出", transfer_in: "转账收到", rp_out: "红包发出", rp_in: "红包收到", adjust: "余额调整" };
+    const filtered = w.records.filter(r => {
+      if (walletFilter.month && fmtMonth(r.createdAt) !== walletFilter.month) return false;
+      if (walletFilter.type !== "all" && r.type !== walletFilter.type) return false;
+      if (walletFilter.keyword && !((r.note||"")+(r.target||"")).includes(walletFilter.keyword)) return false;
+      return true;
+    });
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <div class="muted">本地模拟钱包余额（不涉及真实资金）</div>
+            <div style="font-size:2em;font-weight:700;color:var(--accent)">${w.hideAmount ? "****" : "￥" + w.balance.toFixed(2)}</div>
+          </div>
+          <div class="row">
+            <button class="small" id="btnWHide">${w.hideAmount?"显示金额":"隐藏金额"}</button>
+            <button class="small" id="btnWRpAnim">${w.redpacketAnim?"关闭拆包动效":"开启拆包动效"}</button>
+            <button class="small" id="btnWStyle">${w.transferStyle==="dark"?"转账卡:默认":"转账卡:深色"}</button>
+            <button class="small" id="btnWExport">导出账单</button>
+            <button class="danger small" id="btnWReset">恢复默认余额</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card col">
+          <strong>自定义模拟充值</strong>
+          <div class="row">
+            <button class="small" data-qamt="50">￥50</button>
+            <button class="small" data-qamt="100">￥100</button>
+            <button class="small" data-qamt="500">￥500</button>
+            <button class="small" data-qamt="1000">￥1000</button>
+          </div>
+          <input type="number" id="wRechargeAmt" placeholder="自定义金额" value="100">
+          <input type="text" id="wRechargeNote" placeholder="充值备注（例如：日常体验）">
+          <button class="primary" id="btnWRecharge">模拟充值</button>
+        </div>
+        <div class="card col">
+          <strong>手动调整余额 / 模拟消费</strong>
+          <input type="number" id="wAdjustAmt" placeholder="输入新余额数值">
+          <button id="btnWAdjust">手动设置余额</button>
+          <div class="row">
+            <button class="danger small" id="btnWClearRec">清空充值记录</button>
+            <button class="danger small" id="btnWClearAll">清空全部账单</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <input type="month" id="wFilterMonth" value="${walletFilter.month}" style="width:auto">
+          <select id="wFilterType" style="width:auto">
+            <option value="all" ${walletFilter.type==="all"?"selected":""}>全部类型</option>
+            ${Object.entries(typeLabel).map(([k,v]) => `<option value="${k}" ${walletFilter.type===k?"selected":""}>${v}</option>`).join("")}
+          </select>
+          <input type="text" id="wFilterKw" placeholder="搜索备注或对象..." value="${esc(walletFilter.keyword)}" style="flex:1">
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>时间</th><th>类型</th><th>金额</th><th>对象</th><th>备注</th></tr></thead>
+            <tbody>
+              ${filtered.map(r => `<tr>
+                <td>${fmtTime(r.createdAt)}</td>
+                <td>${typeLabel[r.type] || r.type}</td>
+                <td>￥${Number(r.amount).toFixed(2)}</td>
+                <td>${esc(r.target || "")}</td>
+                <td>${esc(r.note || "")}</td>
+              </tr>`).join("") || `<tr><td colspan="5" class="muted" style="text-align:center">暂无账单记录</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("btnWHide").onclick = () => { w.hideAmount = !w.hideAmount; persist(); renderWallet(); };
+    document.getElementById("btnWRpAnim").onclick = () => { w.redpacketAnim = !w.redpacketAnim; persist(); renderWallet(); };
+    document.getElementById("btnWStyle").onclick = () => { w.transferStyle = w.transferStyle === "dark" ? "default" : "dark"; persist(); renderWallet(); };
+    document.getElementById("btnWExport").onclick = () => downloadTextFile("wallet_records.json", JSON.stringify(w.records, null, 2));
+    document.getElementById("btnWReset").onclick = () => confirmDialog("恢复默认余额", "确认恢复为 500.00 吗？", () => {
+      w.balance = 500.00; persist(); renderWallet();
+    });
+    document.querySelectorAll("[data-qamt]").forEach(b => b.onclick = () => { document.getElementById("wRechargeAmt").value = b.dataset.qamt; });
+    document.getElementById("btnWRecharge").onclick = () => {
+      const amt = Number(document.getElementById("wRechargeAmt").value);
+      if (!amt || amt <= 0) return toast("请输入有效金额");
+      confirmDialog("确认模拟充值", `仅在 localStorage 中增加 ￥${amt.toFixed(2)} 模拟余额，是否继续？`, () => {
+        w.balance = Number((w.balance + amt).toFixed(2));
+        w.records.unshift({ id: uid("wrec"), type: "recharge", amount: amt, note: document.getElementById("wRechargeNote").value.trim() || "自定义模拟充值", target: "本地钱包", createdAt: nowTs() });
+        persist(); renderWallet(); toast("模拟充值成功");
+      });
+    };
+    document.getElementById("btnWAdjust").onclick = () => {
+      const val = Number(document.getElementById("wAdjustAmt").value);
+      if (isNaN(val) || val < 0) return toast("请输入有效余额");
+      w.balance = Number(val.toFixed(2));
+      w.records.unshift({ id: uid("wrec"), type: "adjust", amount: val, note: "手动调整余额", target: "本地钱包", createdAt: nowTs() });
+      persist(); renderWallet(); toast("余额已调整");
+    };
+    document.getElementById("btnWClearRec").onclick = () => confirmDialog("清空充值记录", "确认清空所有充值记录吗？", () => {
+      w.records = w.records.filter(r => r.type !== "recharge"); persist(); renderWallet();
+    });
+    document.getElementById("btnWClearAll").onclick = () => confirmDialog("清空账单", "确认清空全部账单记录吗？", () => {
+      w.records = []; persist(); renderWallet();
+    });
+    document.getElementById("wFilterMonth").onchange = e => { walletFilter.month = e.target.value; renderWallet(); };
+    document.getElementById("wFilterType").onchange = e => { walletFilter.type = e.target.value; renderWallet(); };
+    document.getElementById("wFilterKw").onchange = e => { walletFilter.keyword = e.target.value; renderWallet(); };
+  }
+
+  // ==================== PROFILE VIEW ====================
+  function renderProfile() {
+    const el = document.getElementById("view-profile");
+    const acc = getCurrentAccount();
+    const myPosts = state.posts.filter(p => p.authorId === acc.id);
+    const myCmts = state.comments.filter(c => c.authorId === acc.id && !c.deleted);
+    const totalLikes = myPosts.reduce((s, p) => s + (p.likes||[]).length, 0);
+    const sp = getActiveSelfPersona();
+
+    el.innerHTML = `
+      <div class="card" style="${acc.bgImage ? `background-image:linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url(${acc.bgImage});background-size:cover;color:#fff` : ""}">
+        <div class="row-between">
+          <div class="row">
+            ${renderAvatarHtml(acc.nickname, acc.avatar, "lg")}
+            <div>
+              <div style="font-size:1.3em;font-weight:700">${esc(acc.nickname)} <span class="tag">${esc(acc.onlineStatus)}</span></div>
+              <div>${esc(acc.signature || "这个人很懒，什么都没写")}</div>
+              <div style="font-size:0.85em;opacity:0.85">性别：${esc(acc.gender)} | 备注：${esc(acc.remark||"无")} | 连续登录 ${acc.streakDays||1} 天 | 加入于 ${fmtTime(acc.createdAt)}</div>
+            </div>
+          </div>
+          <div class="row">
+            <button class="small" id="btnEditProfile">编辑资料</button>
+            <button class="small" id="btnSwitchAccount">切换/管理账号</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:var(--gap)">
+        <div class="stat-box"><div class="stat-num">${myPosts.length}</div><div class="muted">发帖数</div></div>
+        <div class="stat-box"><div class="stat-num">${totalLikes}</div><div class="muted">获赞数</div></div>
+        <div class="stat-box"><div class="stat-num">${myCmts.length}</div><div class="muted">评论数</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px">
+          <strong>本人人设方案</strong>
+          <div class="row">
+            <select id="selSelfPersona" style="width:auto">
+              ${(acc.personas||[]).map(p => `<option value="${p.id}" ${p.id===acc.activePersonaId?"selected":""}>${esc(p.name)}</option>`).join("")}
+            </select>
+            <button class="small" id="btnNewSelfPersona">新建</button>
+            <button class="small" id="btnEditSelfPersona">编辑</button>
+            <button class="small" id="btnExportSelfPersona">导出</button>
+          </div>
+        </div>
+        ${sp ? `<div class="muted">性格：${esc(sp.personality)} | 口吻：${esc(sp.tone)} | 简介：${esc(sp.summary)}</div>` : ""}
+      </div>
+
+      <div class="tabs">
+        <button class="small ${profileTab==="posts"?"active":""}" data-ptab="posts">我的帖子</button>
+        <button class="small ${profileTab==="cmts"?"active":""}" data-ptab="cmts">我的评论</button>
+        <button class="small ${profileTab==="history"?"active":""}" data-ptab="history">修改记录</button>
+      </div>
+      <div id="profileSubContent">
+        ${profileTab === "posts" ? (myPosts.map(p => `<div class="card"><strong>${esc(p.title)}</strong><div class="muted">${fmtTime(p.createdAt)}</div></div>`).join("") || `<div class="empty-state">暂无发帖</div>`)
+        : profileTab === "cmts" ? (myCmts.map(c => `<div class="card">${esc(c.body)}<div class="muted">${fmtTime(c.createdAt)}</div></div>`).join("") || `<div class="empty-state">暂无评论</div>`)
+        : `<div class="card"><div><strong>昵称历史：</strong>${esc((acc.nicknameHistory||[]).join(" → "))}</div><div style="margin-top:6px"><strong>头像更换次数：</strong>${(acc.avatarHistory||[]).length}</div></div>`}
+      </div>
+    `;
+
+    document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profileTab = b.dataset.ptab; renderProfile(); });
+    document.getElementById("selSelfPersona").onchange = e => { acc.activePersonaId = e.target.value; persist(); renderProfile(); };
+    document.getElementById("btnNewSelfPersona").onclick = () => openSelfPersonaModal(null);
+    document.getElementById("btnEditSelfPersona").onclick = () => openSelfPersonaModal(sp);
+    document.getElementById("btnExportSelfPersona").onclick = () => downloadTextFile("self_persona.json", JSON.stringify(sp, null, 2));
+    document.getElementById("btnEditProfile").onclick = () => openEditProfileModal(acc);
+    document.getElementById("btnSwitchAccount").onclick = openAccountManagerModal;
+  }
+
+  function openEditProfileModal(acc) {
+    openModal("编辑个人资料", `
+      <div class="col">
+        <label class="field-label">昵称</label>
+        <input type="text" id="epNick" value="${esc(acc.nickname)}">
+        <label class="field-label">备注</label>
+        <input type="text" id="epRemark" value="${esc(acc.remark||"")}">
+        <label class="field-label">性别</label>
+        <input type="text" id="epGender" value="${esc(acc.gender||"保密")}" placeholder="男/女/其他/保密/自定义">
+        <label class="field-label">签名</label>
+        <input type="text" id="epSig" value="${esc(acc.signature||"")}">
+        <label class="field-label">在线状态</label>
+        <select id="epStatus">
+          ${["在线","离开","忙碌","隐身"].map(s=>`<option value="${s}" ${acc.onlineStatus===s?"selected":""}>${s}</option>`).join("")}
+        </select>
+        <label class="field-label">上传本地头像</label>
+        <input type="file" id="epAvatarFile" accept="image/*">
+        <label class="field-label">上传主页背景图</label>
+        <input type="file" id="epBgFile" accept="image/*">
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "保存资料", cls: "primary", onClick: () => {
+        const nn = document.getElementById("epNick").value.trim();
+        if (nn && nn !== acc.nickname) {
+          acc.nicknameHistory = acc.nicknameHistory || [];
+          acc.nicknameHistory.push(nn);
+          acc.nickname = nn;
+        }
+        acc.remark = document.getElementById("epRemark").value.trim();
+        acc.gender = document.getElementById("epGender").value.trim() || "保密";
+        acc.signature = document.getElementById("epSig").value.trim();
+        acc.onlineStatus = document.getElementById("epStatus").value;
+        persist(); closeModal(); renderProfile(); updateChrome(); toast("资料已更新");
+      }}
+    ]);
+    document.getElementById("epAvatarFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      compressImageFile(f, 240, 0.8, dataUrl => {
+        acc.avatarHistory = acc.avatarHistory || []; acc.avatarHistory.push(acc.avatar);
+        acc.avatar = dataUrl; persist(); toast("头像已更新");
+      });
+    };
+    document.getElementById("epBgFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      compressImageFile(f, 1000, 0.72, dataUrl => { acc.bgImage = dataUrl; persist(); toast("背景图已更新"); });
+    };
+  }
+
+  function openSelfPersonaModal(p) {
+    const acc = getCurrentAccount();
+    const isEdit = !!p;
+    const s = p || {};
+    openModal(isEdit ? "编辑本人人设" : "新建本人人设", `
+      <div class="col">
+        <input type="text" id="spName" placeholder="人设名称" value="${esc(s.name||"")}">
+        <input type="text" id="spPers" placeholder="性格标签" value="${esc(s.personality||"")}">
+        <input type="text" id="spApp" placeholder="外貌描述" value="${esc(s.appearance||"")}">
+        <textarea id="spBg" placeholder="背景故事">${esc(s.background||"")}</textarea>
+        <input type="text" id="spTone" placeholder="说话口吻" value="${esc(s.tone||"")}">
+        <input type="text" id="spHabit" placeholder="行为习惯" value="${esc(s.habits||"")}">
+        <input type="text" id="spSum" placeholder="人设简介" value="${esc(s.summary||"")}">
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "保存", cls: "primary", onClick: () => {
+        const obj = {
+          id: isEdit ? p.id : uid("ps_self"),
+          name: document.getElementById("spName").value.trim() || "未命名人设",
+          personality: document.getElementById("spPers").value.trim(),
+          appearance: document.getElementById("spApp").value.trim(),
+          background: document.getElementById("spBg").value.trim(),
+          tone: document.getElementById("spTone").value.trim(),
+          habits: document.getElementById("spHabit").value.trim(),
+          summary: document.getElementById("spSum").value.trim()
+        };
+        if (isEdit) Object.assign(p, obj);
+        else { acc.personas = acc.personas || []; acc.personas.push(obj); acc.activePersonaId = obj.id; }
+        persist(); closeModal(); renderProfile();
+      }}
+    ]);
+  }
+
+  function openAccountManagerModal() {
+    openModal("本地多账号管理", `
+      <div class="col">
+        ${state.accounts.map(a => `<div class="card row-between" style="margin:0;padding:8px">
+          <strong>${esc(a.nickname)} ${a.id===state.currentAccountId?"[当前]":""}</strong>
+          <div class="row">
+            ${a.id!==state.currentAccountId ? `<button class="primary small" data-sw-acc="${a.id}">切换</button>` : ""}
+            ${state.accounts.length > 1 ? `<button class="danger small" data-del-acc="${a.id}">删除</button>` : ""}
+          </div>
+        </div>`).join("")}
+        <div class="row">
+          <input type="text" id="newAccNick" placeholder="新账号昵称" style="flex:1">
+          <button class="primary small" id="btnCreateAcc">新建账号</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("btnCreateAcc").onclick = () => {
+      const nick = document.getElementById("newAccNick").value.trim();
+      if (!nick) return toast("请输入昵称");
+      const id = uid("acc");
+      state.accounts.push({ id, nickname: nick, remark: "", gender: "保密", signature: "", avatar: "", bgImage: "", publicProfile: true, onlineStatus: "在线", streakDays: 1, createdAt: nowTs(), personas: [], nicknameHistory: [nick], avatarHistory: [] });
+      state.currentAccountId = id; persist(); closeModal(); renderProfile(); updateChrome();
+    };
+    document.querySelectorAll("[data-sw-acc]").forEach(b => b.onclick = () => { state.currentAccountId = b.dataset.swAcc; persist(); closeModal(); renderProfile(); updateChrome(); });
+    document.querySelectorAll("[data-del-acc]").forEach(b => b.onclick = () => {
+      state.accounts = state.accounts.filter(a => a.id !== b.dataset.delAcc);
+      if (state.currentAccountId === b.dataset.delAcc) state.currentAccountId = state.accounts[0].id;
+      persist(); openAccountManagerModal(); updateChrome();
+    });
+  }
+
+  // ==================== OTHER CHARACTER LIBRARY VIEW ====================
+  function renderPersonas() {
+    const el = document.getElementById("view-personas");
+    el.innerHTML = `
+      <div class="card row-between">
+        <div>
+          <strong>他人人设库（${state.otherCharacterLibrary.length}）</strong>
+          <div class="muted">新建的他人角色仅保存在本地 localStorage，可在 AI 生成帖子和 AI 聊天时直接选取作为 system 提示词。</div>
+        </div>
+        <div class="row">
+          <button class="primary small" id="btnNewOtherChar">新建他人人设</button>
+          <button class="small" id="btnImportOtherChar">导入人设JSON</button>
+          <input type="file" id="importOtherCharFile" accept=".json" style="display:none">
+        </div>
+      </div>
+      <div class="grid-2">
+        ${state.otherCharacterLibrary.map(oc => `
+          <div class="card col">
+            ${oc.cover ? `<img class="persona-cover" src="${esc(oc.cover)}" alt="封面">` : `<div class="persona-cover" style="display:flex;align-items:center;justify-content:center;color:var(--text-sec)">暂无封面</div>`}
+            <div class="row-between">
+              <div class="row">
+                ${renderAvatarHtml(oc.name, oc.avatar, "")}
+                <div>
+                  <strong>${esc(oc.name)}</strong>
+                  <div class="muted">${esc(oc.gender)} · ${esc(oc.remarkTag||"")}</div>
+                </div>
+              </div>
+              <span class="tag">${esc(oc.personalityTags||"")}</span>
+            </div>
+            <div class="muted">简介：${esc(oc.summary||"")}</div>
+            <div class="muted">口吻：${esc(oc.tone||"")}</div>
+            <div class="row">
+              <button class="small" data-edit-oc="${oc.id}">编辑</button>
+              <button class="small" data-clone-oc="${oc.id}">克隆</button>
+              <button class="small" data-exp-oc="${oc.id}">导出JSON</button>
+              <button class="danger small" data-del-oc="${oc.id}">删除</button>
+            </div>
+          </div>
+        `).join("") || `<div class="empty-state">暂无他人人设，点击上方按钮新建。</div>`}
+      </div>
+    `;
+
+    document.getElementById("btnNewOtherChar").onclick = () => openOtherCharModal(null);
+    document.getElementById("btnImportOtherChar").onclick = () => document.getElementById("importOtherCharFile").click();
+    document.getElementById("importOtherCharFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const obj = JSON.parse(ev.target.result);
+          obj.id = uid("oc");
+          state.otherCharacterLibrary.unshift(obj);
+          persist(); renderPersonas(); toast("导入他人人设成功");
+        } catch (err) { toast("JSON 格式无效"); }
+      };
+      r.readAsText(f);
+    };
+    document.querySelectorAll("[data-edit-oc]").forEach(b => b.onclick = () => openOtherCharModal(state.otherCharacterLibrary.find(o => o.id === b.dataset.editOc)));
+    document.querySelectorAll("[data-clone-oc]").forEach(b => b.onclick = () => {
+      const oc = state.otherCharacterLibrary.find(o => o.id === b.dataset.cloneOc);
+      if (!oc) return;
+      state.otherCharacterLibrary.unshift(Object.assign({}, oc, { id: uid("oc"), name: oc.name + " (副本)" }));
+      persist(); renderPersonas(); toast("已克隆");
+    });
+    document.querySelectorAll("[data-exp-oc]").forEach(b => b.onclick = () => {
+      const oc = state.otherCharacterLibrary.find(o => o.id === b.dataset.expOc);
+      if (oc) downloadTextFile(`persona_${oc.name}.json`, JSON.stringify(oc, null, 2));
+    });
+    document.querySelectorAll("[data-del-oc]").forEach(b => b.onclick = () => confirmDialog("删除人设", "确认删除该条他人人设吗？", () => {
+      state.otherCharacterLibrary = state.otherCharacterLibrary.filter(o => o.id !== b.dataset.delOc);
+      persist(); renderPersonas();
+    }));
+  }
+
+  function openOtherCharModal(oc) {
+    const isEdit = !!oc;
+    const s = oc || {};
+    let tmpAv = s.avatar || "";
+    let tmpCv = s.cover || "";
+    openModal(isEdit ? "编辑他人人设" : "新建他人人设", `
+      <div class="col">
+        <div class="grid-2">
+          <div><label class="field-label">角色名称</label><input type="text" id="ocName" value="${esc(s.name||"")}"></div>
+          <div><label class="field-label">性别</label><input type="text" id="ocGender" value="${esc(s.gender||"未知")}"></div>
+        </div>
+        <div class="grid-2">
+          <div><label class="field-label">备注标签</label><input type="text" id="ocRemark" value="${esc(s.remarkTag||"")}"></div>
+          <div><label class="field-label">性格标签</label><input type="text" id="ocPers" value="${esc(s.personalityTags||"")}"></div>
+        </div>
+        <label class="field-label">外貌描述</label><input type="text" id="ocApp" value="${esc(s.appearance||"")}">
+        <label class="field-label">背景故事</label><textarea id="ocBg">${esc(s.background||"")}</textarea>
+        <label class="field-label">说话口吻</label><input type="text" id="ocTone" value="${esc(s.tone||"")}">
+        <label class="field-label">行为习惯</label><input type="text" id="ocHabit" value="${esc(s.habits||"")}">
+        <label class="field-label">人设简介</label><input type="text" id="ocSum" value="${esc(s.summary||"")}">
+        <div class="grid-2">
+          <div><label class="field-label">上传角色头像</label><input type="file" id="ocAvFile" accept="image/*"></div>
+          <div><label class="field-label">上传角色封面图</label><input type="file" id="ocCvFile" accept="image/*"></div>
+        </div>
+      </div>
+    `, [
+      { text: "取消", onClick: closeModal },
+      { text: "保存人设", cls: "primary", onClick: () => {
+        const obj = {
+          id: isEdit ? oc.id : uid("oc"),
+          name: document.getElementById("ocName").value.trim() || "未命名角色",
+          gender: document.getElementById("ocGender").value.trim(),
+          remarkTag: document.getElementById("ocRemark").value.trim(),
+          personalityTags: document.getElementById("ocPers").value.trim(),
+          appearance: document.getElementById("ocApp").value.trim(),
+          background: document.getElementById("ocBg").value.trim(),
+          tone: document.getElementById("ocTone").value.trim(),
+          habits: document.getElementById("ocHabit").value.trim(),
+          summary: document.getElementById("ocSum").value.trim(),
+          avatar: tmpAv, cover: tmpCv
+        };
+        if (isEdit) Object.assign(oc, obj);
+        else state.otherCharacterLibrary.unshift(obj);
+        persist(); closeModal(); renderPersonas(); toast("已保存他人人设");
+      }}
+    ], true);
+    document.getElementById("ocAvFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      compressImageFile(f, 240, 0.8, d => { tmpAv = d; toast("头像已读取"); });
+    };
+    document.getElementById("ocCvFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      compressImageFile(f, 720, 0.72, d => { tmpCv = d; toast("封面已读取"); });
+    };
+  }
+
+  // ==================== MEDIA VIEW ====================
+  function renderMedia() {
+    const el = document.getElementById("view-media");
+    el.innerHTML = `
+      <div class="card row-between">
+        <div class="row">
+          <button class="small ${state.media.rounded?"active":""}" id="mToggleRound">圆角开关</button>
+          <button class="small ${state.media.bordered?"active":""}" id="mToggleBorder">边框开关</button>
+          <button class="small ${state.media.blurPreview?"active":""}" id="mToggleBlur">模糊预览</button>
+        </div>
+        <div>
+          <button class="primary small" id="btnMediaUpload">上传本地图片</button>
+          <input type="file" id="mediaUploadFile" accept="image/*" multiple style="display:none">
+        </div>
+      </div>
+      <div class="grid-3">
+        ${state.media.history.map((im, i) => `
+          <div class="card col" style="margin:0">
+            <img class="media-thumb ${state.media.rounded?"rounded":""} ${state.media.bordered?"":"no-border"} ${state.media.blurPreview?"blurred":""}" src="${esc(im.src)}" data-view-media="${i}" alt="${esc(im.caption||"图片")}">
+            <div class="muted">${esc(im.caption||"无说明")}</div>
+            <div class="row">
+              <button class="danger small" data-del-media="${im.id}">删除</button>
+            </div>
+          </div>
+        `).join("") || `<div class="empty-state">图库暂无图片。</div>`}
+      </div>
+    `;
+    document.getElementById("mToggleRound").onclick = () => { state.media.rounded = !state.media.rounded; persist(); renderMedia(); };
+    document.getElementById("mToggleBorder").onclick = () => { state.media.bordered = !state.media.bordered; persist(); renderMedia(); };
+    document.getElementById("mToggleBlur").onclick = () => { state.media.blurPreview = !state.media.blurPreview; persist(); renderMedia(); };
+    document.getElementById("btnMediaUpload").onclick = () => document.getElementById("mediaUploadFile").click();
+    document.getElementById("mediaUploadFile").onchange = e => {
+      Array.from(e.target.files || []).filter(f => f.type.startsWith("image/")).forEach(f => {
+        compressImageFile(f, 900, 0.72, d => {
+          state.media.history.unshift({ id: uid("img"), src: d, caption: f.name, time: nowTs() });
+          persist(); renderMedia();
+        });
+      });
+    };
+    document.querySelectorAll("[data-view-media]").forEach(im => im.onclick = () => openImageViewer(state.media.history, Number(im.dataset.viewMedia)));
+    document.querySelectorAll("[data-del-media]").forEach(b => b.onclick = () => {
+      state.media.history = state.media.history.filter(x => x.id !== b.dataset.delMedia);
+      persist(); renderMedia();
+    });
+  }
+
+  // ==================== WORLDVIEW VIEW ====================
+  function renderWorldview() {
+    const el = document.getElementById("view-world");
+    const wv = getActiveWorldview();
+    el.innerHTML = `
+      <div class="card row-between">
+        <div class="row">
+          <label>当前方案：</label>
+          <select id="wvSelect" style="width:auto">
+            ${state.worldviews.map(w => `<option value="${w.id}" ${w.id===wv.id?"selected":""}>${esc(w.name)}</option>`).join("")}
+          </select>
+          <button class="small" id="btnNewWv">新建方案</button>
+          <button class="small" id="btnExpWv">导出文本</button>
+        </div>
+        <button class="primary small" id="btnSaveWv">保存世界观</button>
+      </div>
+      <div class="card col">
+        <div class="grid-2">
+          <div><label class="field-label">方案名称</label><input type="text" id="wvName" value="${esc(wv.name)}"></div>
+          <div><label class="field-label">论坛名称</label><input type="text" id="wvForumName" value="${esc(wv.forumName)}"></div>
+        </div>
+        <div class="grid-2">
+          <div><label class="field-label">板块名称</label><input type="text" id="wvBoardName" value="${esc(wv.boardName)}"></div>
+          <div><label class="field-label">论坛简介</label><input type="text" id="wvForumDesc" value="${esc(wv.forumDesc)}"></div>
+        </div>
+        <label class="field-label">规则公告</label>
+        <input type="text" id="wvRules" value="${esc(wv.rules)}">
+        <label class="field-label">世界观背景文本</label>
+        <textarea id="wvBg">${esc(wv.background)}</textarea>
+        <label class="field-label">文风标签</label>
+        <div class="row">${STYLE_TAGS.map(t => `<button class="small ${wv.styleTag===t?"active":""}" data-wv-style="${t}">${t}</button>`).join("")}</div>
+        <label class="field-label">自定义文风描述</label>
+        <textarea id="wvStyleDesc">${esc(wv.styleDesc)}</textarea>
+      </div>
+    `;
+    document.getElementById("wvSelect").onchange = e => { state.activeWorldviewId = e.target.value; persist(); renderWorldview(); updateChrome(); };
+    document.getElementById("btnNewWv").onclick = () => {
+      const id = uid("wv");
+      state.worldviews.push(Object.assign({}, wv, { id, name: "新世界观 " + state.worldviews.length }));
+      state.activeWorldviewId = id; persist(); renderWorldview();
+    };
+    document.getElementById("btnExpWv").onclick = () => downloadTextFile(`worldview_${wv.name}.json`, JSON.stringify(wv, null, 2));
+    document.querySelectorAll("[data-wv-style]").forEach(b => b.onclick = () => { wv.styleTag = b.dataset.wvStyle; renderWorldview(); });
+    document.getElementById("btnSaveWv").onclick = () => {
+      wv.name = document.getElementById("wvName").value.trim() || wv.name;
+      wv.forumName = document.getElementById("wvForumName").value.trim() || "栖言社";
+      wv.boardName = document.getElementById("wvBoardName").value.trim();
+      wv.forumDesc = document.getElementById("wvForumDesc").value.trim();
+      wv.rules = document.getElementById("wvRules").value.trim();
+      wv.background = document.getElementById("wvBg").value.trim();
+      wv.styleDesc = document.getElementById("wvStyleDesc").value.trim();
+      persist(); updateChrome(); toast("世界观与文风已保存");
+    };
+  }
+
+  // ==================== SETTINGS & API VIEW ====================
+  function renderSettings() {
+    const el = document.getElementById("view-settings");
+    const ui = state.ui;
+    const rawSize = (localStorage.getItem(STORAGE_KEY) || "").length;
+    const kb = (rawSize / 1024).toFixed(1);
+
+    el.innerHTML = `
+      <div class="card col">
+        <strong>API 连接设置（OpenAI 兼容格式）</strong>
+        <label class="field-label">接口地址 URL</label>
+        <input type="url" id="apiUrl" value="${esc(state.api.url)}">
+        <label class="field-label">API 密钥（仅保存在本地浏览器）</label>
+        <div class="row" style="flex-wrap:nowrap">
+          <input type="password" id="apiKey" value="${esc(state.api.key)}" style="flex:1">
+          <button class="small" id="btnToggleApiKey">显示</button>
+        </div>
+        <label class="field-label">默认模型名称</label>
+        <input type="text" id="apiModel" value="${esc(state.api.model)}">
+        <div class="row">
+          <button class="primary small" id="btnSaveApi">保存配置</button>
+          <button class="small" id="btnTestApi">连接测试</button>
+          <button class="small" id="btnClearApi">清除配置</button>
+          <span class="tag">${esc(state.api.status)}</span>
+        </div>
+      </div>
+
+      <div class="card col">
+        <strong>界面、主题与真实浏览器能力</strong>
+        <div class="grid-3">
+          <div>
+            <label class="field-label">主题模式</label>
+            <select id="uiTheme">
+              <option value="light" ${ui.theme==="light"?"selected":""}>浅色</option>
+              <option value="dark" ${ui.theme==="dark"?"selected":""}>深色</option>
+              <option value="system" ${ui.theme==="system"?"selected":""}>跟随系统</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">布局密度</label>
+            <select id="uiDensity">
+              <option value="compact" ${ui.density==="compact"?"selected":""}>紧凑</option>
+              <option value="normal" ${ui.density==="normal"?"selected":""}>适中</option>
+              <option value="loose" ${ui.density==="loose"?"selected":""}>宽松</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">字体大小（px）</label>
+            <input type="number" id="uiFontSize" value="${ui.fontSize}" min="12" max="20">
+          </div>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="uiVibrate" ${ui.vibrateEnabled?"checked":""}> 震动反馈（真实 navigator.vibrate）</label>
+          <label><input type="checkbox" id="uiSound" ${ui.soundEnabled?"checked":""}> 消息提示音（WebAudio 合成）</label>
+          <label><input type="checkbox" id="uiNotify" ${ui.notifyEnabled?"checked":""}> 桌面通知（真实 Notification API）</label>
+          <label><input type="checkbox" id="uiMotion" ${ui.reducedMotion?"checked":""}> 减少动画</label>
+        </div>
+      </div>
+
+      <div class="card col">
+        <strong>本地存储与全量备份（当前占用约 ${kb} KB）</strong>
+        <div class="row">
+          <button class="primary small" id="btnExportBackup">一键导出全部数据</button>
+          <button class="small" id="btnImportBackup">一键导入备份</button>
+          <input type="file" id="importBackupFile" accept=".json" style="display:none">
+          <button class="small" id="btnResetDefault">恢复默认示例数据</button>
+          <button class="danger small" id="btnClearAllData">清空全部本地数据</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("btnToggleApiKey").onclick = () => {
+      const inp = document.getElementById("apiKey");
+      inp.type = inp.type === "password" ? "text" : "password";
+      document.getElementById("btnToggleApiKey").textContent = inp.type === "password" ? "显示" : "隐藏";
+    };
+    document.getElementById("btnSaveApi").onclick = () => {
+      state.api.url = document.getElementById("apiUrl").value.trim();
+      state.api.key = document.getElementById("apiKey").value.trim();
+      state.api.model = document.getElementById("apiModel").value.trim();
+      persist(); toast("API 配置已保存"); updateChrome();
+    };
+    document.getElementById("btnTestApi").onclick = async () => {
+      state.api.url = document.getElementById("apiUrl").value.trim();
+      state.api.key = document.getElementById("apiKey").value.trim();
+      state.api.model = document.getElementById("apiModel").value.trim();
+      state.api.status = "测试中"; renderSettings();
+      const res = await callOpenAICompatible("你是测试助手", "请只回复：连接成功");
+      if (res.ok) toast("连接测试成功");
+      else toast("连接测试失败：" + res.error);
+      renderSettings();
+    };
+    document.getElementById("btnClearApi").onclick = () => {
+      state.api.key = ""; state.api.status = "未连接"; persist(); renderSettings(); updateChrome();
+    };
+
+    document.getElementById("uiTheme").onchange = e => { ui.theme = e.target.value; persist(); applyTheme(); };
+    document.getElementById("uiDensity").onchange = e => { ui.density = e.target.value; persist(); applyTheme(); };
+    document.getElementById("uiFontSize").onchange = e => { ui.fontSize = Number(e.target.value)||14; persist(); applyTheme(); };
+    document.getElementById("uiMotion").onchange = e => { ui.reducedMotion = e.target.checked; persist(); applyTheme(); };
+    document.getElementById("uiSound").onchange = e => { ui.soundEnabled = e.target.checked; persist(); if (ui.soundEnabled) playBeep(); };
+    document.getElementById("uiVibrate").onchange = e => {
+      ui.vibrateEnabled = e.target.checked; persist();
+      if (ui.vibrateEnabled) triggerVibrate([80]);
+    };
+    document.getElementById("uiNotify").onchange = e => {
+      if (e.target.checked && "Notification" in window) {
+        Notification.requestPermission().then(perm => {
+          ui.notifyEnabled = perm === "granted";
+          e.target.checked = ui.notifyEnabled;
+          persist();
+          toast("桌面通知权限状态：" + perm);
+        });
+      } else {
+        ui.notifyEnabled = false; persist();
+      }
+    };
+
+    document.getElementById("btnExportBackup").onclick = () => downloadTextFile(`qiyanshe_backup_${Date.now()}.json`, JSON.stringify(state, null, 2));
+    document.getElementById("btnImportBackup").onclick = () => document.getElementById("importBackupFile").click();
+    document.getElementById("importBackupFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.accounts) throw new Error("格式错误");
+          if (!Array.isArray(parsed.otherCharacterLibrary)) parsed.otherCharacterLibrary = [];
+          state = parsed; persist(); applyTheme(); renderCurrentView(); toast("备份导入成功");
+        } catch (err) { toast("导入失败：无效的备份文件"); }
+      };
+      r.readAsText(f);
+    };
+    document.getElementById("btnResetDefault").onclick = () => confirmDialog("恢复默认示例数据", "将覆盖当前本地数据，确认继续吗？", () => {
+      state = buildDefaultState(); persist(); applyTheme(); renderCurrentView(); toast("已恢复默认数据");
+    });
+    document.getElementById("btnClearAllData").onclick = () => confirmDialog("清空全部本地数据", "此操作不可撤销，确认清空 localStorage 吗？", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = buildDefaultState(); persist(); applyTheme(); renderCurrentView(); toast("已清空并重新初始化");
+    });
+  }
+
+  // ==================== BOOTSTRAP ====================
+  function init() {
+    state = loadStateFromStorage();
+    applyTheme();
+    updateChrome();
+
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.onclick = () => switchView(btn.dataset.view);
+    });
+    document.getElementById("sidebarUserMini").onclick = () => switchView("profile");
+    document.getElementById("btnCollapseSidebar").onclick = () => {
+      state.ui.sidebarCollapsed = !state.ui.sidebarCollapsed; persist(); applyTheme();
+    };
+    document.getElementById("btnMobileMenu").onclick = () => {
+      document.getElementById("sidebar").classList.toggle("mobile-open");
+    };
+    document.getElementById("btnOpenPostModal").onclick = () => openPostEditorModal(null, null);
+    document.getElementById("btnQuickRefresh").onclick = () => {
+      // Real reload from localStorage and re-render
+      state = loadStateFromStorage();
+      applyTheme();
+      renderCurrentView();
+      toast("已从 localStorage 重新读取并刷新");
+    };
+    document.getElementById("btnToggleTheme").onclick = () => {
+      state.ui.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      persist(); applyTheme();
+    };
+    document.getElementById("btnCloseModal").onclick = closeModal;
+    document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
+    document.addEventListener("click", e => { if (!e.target.closest("#ctxMenu") && !e.target.closest("[data-msg-menu]") && !e.target.closest("#btnConvMenu")) hideCtxMenu(); });
+
+    // Image viewer controls
+    document.getElementById("ivClose").onclick = () => document.getElementById("imgViewer").classList.remove("open");
+    document.getElementById("ivPrev").onclick = () => { ivState.index = (ivState.index - 1 + ivState.list.length) % ivState.list.length; ivState.rotate = 0; renderImageViewer(); };
+    document.getElementById("ivNext").onclick = () => { ivState.index = (ivState.index + 1) % ivState.list.length; ivState.rotate = 0; renderImageViewer(); };
+    document.getElementById("ivRotate").onclick = () => { ivState.rotate = (ivState.rotate + 90) % 360; renderImageViewer(); };
+    document.getElementById("ivSave").onclick = downloadCurrentImage;
+
+    // Back to top
+    const vc = document.getElementById("viewContainer");
+    const bt = document.getElementById("btnBackTop");
+    vc.onscroll = () => { bt.style.display = vc.scrollTop > 260 ? "inline-flex" : "none"; };
+    bt.onclick = () => vc.scrollTo({ top: 0, behavior: "smooth" });
+
+    renderForum();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
+
